@@ -442,7 +442,7 @@ struct GalleryView: View {
                 Text("No wallpapers yet")
                     .font(.cd(.title2, .semibold))
                     .foregroundStyle(Color.cdTextPrimary)
-                Text("Create your first wallpaper to spread an image across your monitors. Static, dynamic, and light/dark presets are all supported.")
+                Text("Create your first wallpaper to spread an image across your monitors. Static, dynamic, light/dark and video presets are all supported.")
                     .font(.cd(.body))
                     .foregroundStyle(Color.cdTextSecondary)
                     .multilineTextAlignment(.center)
@@ -692,7 +692,29 @@ struct GalleryView: View {
     private func applyPreset(_ preset: SavedPreset) {
         applyingPresetId = preset.id
 
-        if preset.isDynamic {
+        if let videoURL = manager.getVideoUrl(for: preset) {
+            guard let poster = NSImage(contentsOf: manager.getImageUrl(for: preset)) else {
+                applyingPresetId = nil
+                return
+            }
+            Task {
+                await manager.applyVideoWallpaper(
+                    poster: poster,
+                    videoURL: videoURL,
+                    imageOffset: CGSize(width: preset.offsetX, height: preset.offsetY),
+                    scale: preset.scale,
+                    previewScale: preset.previewScale,
+                    isFlipped: preset.isFlipped
+                )
+                await MainActor.run {
+                    withAnimation(.easeInOut(duration: 0.18)) {
+                        manager.setActivePreset(preset.id)
+                    }
+                    applyingPresetId = nil
+                    selectedPresetId = nil
+                }
+            }
+        } else if preset.isDynamic {
             let variants = preset.timeVariants.sorted { $0.dayFraction < $1.dayFraction }
             var images: [NSImage] = []
             for variant in variants {
@@ -796,9 +818,9 @@ struct GalleryView: View {
         }
     }
 
-    /// Selects the preset's stored image in Finder.
+    /// Selects the preset's stored image in Finder, or its video when it is a video wallpaper.
     private func revealInFinder(_ preset: SavedPreset) {
-        let url = manager.getImageUrl(for: preset)
+        let url = manager.getVideoUrl(for: preset) ?? manager.getImageUrl(for: preset)
         NSWorkspace.shared.activateFileViewerSelecting([url])
     }
 }

@@ -24,6 +24,12 @@ struct ImageFileFilterTests {
         #expect(ImageFileFilter.imageURLs(from: urls).isEmpty)
     }
 
+    @Test func aVideoEditorKeepsMoviesAndDropsImages() {
+        let web = URL(string: "https://example.com/clip.mp4")!
+        let urls = [url("clip.mov"), url("photo.png"), url("loop.MP4"), web, url("notes.txt")]
+        #expect(ImageFileFilter.videoURLs(from: urls) == [url("clip.mov"), url("loop.MP4")])
+    }
+
     @Test func orderIsPreserved() {
         let urls = [url("z.png"), url("skip.txt"), url("a.jpg"), url("m.heic")]
         #expect(ImageFileFilter.imageURLs(from: urls) == [url("z.png"), url("a.jpg"), url("m.heic")])

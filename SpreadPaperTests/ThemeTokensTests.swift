@@ -24,7 +24,7 @@ struct ThemeTokensTests {
             .cdBorder, .cdBorderStrong,
             .cdTextPrimary, .cdTextSecondary, .cdTextTertiary,
             .cdAccent,
-            .cdSuccess, .cdDanger, .cdDynamicTint, .cdAppearanceTint,
+            .cdSuccess, .cdDanger, .cdDynamicTint, .cdAppearanceTint, .cdVideoTint,
             .cdCanvasBg, .cdOverlayScrim, .cdOverlayScrimSoft,
             .cdShadow, .cdShadowStrong,
             .cdHighlightStroke, .cdHighlightStrokeSoft,
@@ -37,6 +37,7 @@ struct ThemeTokensTests {
         #expect(WallpaperType.standard.tint == Color.cdTextTertiary)
         #expect(WallpaperType.appearance.tint == Color.cdAppearanceTint)
         #expect(WallpaperType.dynamic.tint == Color.cdDynamicTint)
+        #expect(WallpaperType.video.tint == Color.cdVideoTint)
     }
 
     @Test func noSourceOutsideTheThemeMintsALiteralColour() throws {

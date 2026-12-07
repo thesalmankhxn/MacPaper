@@ -50,6 +50,9 @@ extension Color {
     /// Periwinkle that marks the light/dark kind.
     static let cdAppearanceTint = Color(hex: 0x7c7cff)
 
+    /// Teal that marks the video kind.
+    static let cdVideoTint = Color(hex: 0x2fb8a6)
+
     /// Dims whatever sits behind a modal or a badge.
     static let cdOverlayScrim = Color.black.opacity(0.55)
 

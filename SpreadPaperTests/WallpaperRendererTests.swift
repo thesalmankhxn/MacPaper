@@ -183,4 +183,35 @@ struct WallpaperRendererTests {
         let image = try #require(CGImageSourceCreateImageAtIndex(decoded, 0, nil))
         #expect(image.width == 4 && image.height == 4)
     }
+
+    // MARK: - Draw rect, shared with the video layer
+
+    @Test func theDrawRectCentresTheSourceAndShiftsItByTheDisplayOrigin() {
+        let size = CGSize(width: 200, height: 100)
+        let first = WallpaperRenderer.drawRect(sourceSize: size, spec: spec(screenX: 0), deviceScale: 1)
+        let second = WallpaperRenderer.drawRect(sourceSize: size, spec: spec(screenX: 100), deviceScale: 1)
+        #expect(first == CGRect(x: 0, y: 0, width: 200, height: 100))
+        #expect(second == CGRect(x: -100, y: 0, width: 200, height: 100))
+    }
+
+    /// The editor's y grows downward and the draw rect's upward, so a drag down lowers y.
+    @Test func aDragMovesTheDrawRectRightAndDown() {
+        var dragged = spec(screenX: 0)
+        dragged.offset = CGSize(width: 10, height: 20)
+        dragged.previewScale = 0.5
+        let rect = WallpaperRenderer.drawRect(sourceSize: CGSize(width: 200, height: 100), spec: dragged, deviceScale: 1)
+        #expect(rect == CGRect(x: 20, y: -40, width: 200, height: 100))
+    }
+
+    /// A video layer is laid out in points and a still in pixels; both must show the same crop.
+    @Test func theDrawRectInPixelsIsTheOneInPointsTimesTheScale() {
+        var placed = spec(screenX: 100)
+        placed.offset = CGSize(width: 12, height: -8)
+        placed.imageScale = 1.5
+        placed.previewScale = 0.5
+        let size = CGSize(width: 300, height: 180)
+        let points = WallpaperRenderer.drawRect(sourceSize: size, spec: placed, deviceScale: 1)
+        let pixels = WallpaperRenderer.drawRect(sourceSize: size, spec: placed, deviceScale: 2)
+        #expect(pixels == points.applying(CGAffineTransform(scaleX: 2, y: 2)))
+    }
 }

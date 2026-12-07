@@ -14,6 +14,8 @@ struct EditorCanvasView: View {
     let onSelectImage: () -> Void
     /// Receives dropped file URLs already narrowed to images.
     let onDropImages: ([URL]) -> Void
+    /// True in a video editor, where the canvas takes a movie file in place of images.
+    var takesVideo = false
     @Binding var currentPreviewScale: CGFloat
 
     @State private var dragStartOffset: CGSize = .zero
@@ -73,7 +75,7 @@ struct EditorCanvasView: View {
                     VStack(spacing: 12) {
                         Ph.fileArrowDown.regular
                             .cdIcon(Color.cdTextTertiary, size: 32)
-                        Text("Drop image here")
+                        Text(takesVideo ? "Drop video here" : "Drop image here")
                             .font(.cd(.callout))
                             .foregroundStyle(Color.cdTextSecondary)
                         Button("Browse Files", action: onSelectImage)
@@ -111,9 +113,9 @@ struct EditorCanvasView: View {
         .background(Color.cdCanvasBg)
     }
 
-    /// Forwards the image files in a drop; refuses drops that carry none.
+    /// Forwards the image files in a drop, or the movie files in a video editor; refuses drops that carry none.
     private func acceptDrop(_ urls: [URL]) -> Bool {
-        let images = ImageFileFilter.imageURLs(from: urls)
+        let images = takesVideo ? ImageFileFilter.videoURLs(from: urls) : ImageFileFilter.imageURLs(from: urls)
         guard !images.isEmpty else { return false }
         onDropImages(images)
         return true

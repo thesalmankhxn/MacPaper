@@ -7,10 +7,15 @@ enum WallpaperType: String, CaseIterable, Codable {
     case standard = "Static"
     case appearance = "Light/Dark"
     case dynamic = "Dynamic"
+    case video = "Video"
 
     /// The kinds in the order the creation modal offers them.
-    /// The one that does most with several images leads.
-    static let creationOrder: [WallpaperType] = [.dynamic, .appearance, .standard]
+    /// The one that does most with several images leads; video, which takes no image, closes.
+    static let creationOrder: [WallpaperType] = [.dynamic, .appearance, .standard, .video]
+
+    /// The kinds made of still images, which the editor can switch between without losing them.
+    /// A video cannot become an image or the reverse, so it is not among them.
+    static let imageKinds: [WallpaperType] = [.standard, .appearance, .dynamic]
 
     /// The kind the creation modal opens on, which is the one it lists first.
     static var creationDefault: WallpaperType { creationOrder.first ?? .standard }
@@ -22,6 +27,7 @@ enum WallpaperType: String, CaseIterable, Codable {
         case .standard:   return String(localized: "Static")
         case .appearance: return String(localized: "Light & Dark")
         case .dynamic:    return String(localized: "Dynamic")
+        case .video:      return String(localized: "Video")
         }
     }
 
@@ -33,6 +39,7 @@ enum WallpaperType: String, CaseIterable, Codable {
         case .standard:   return String(localized: "One image, spread across every display.")
         case .appearance: return String(localized: "One image for light mode, another for dark.")
         case .dynamic:    return String(localized: "A schedule of images through the day.")
+        case .video:      return String(localized: "One video, looped across every display.")
         }
     }
 
@@ -42,6 +49,7 @@ enum WallpaperType: String, CaseIterable, Codable {
         case .standard:   return "photo.fill"
         case .appearance: return "circle.lefthalf.filled"
         case .dynamic:    return "clock"
+        case .video:      return "play.rectangle.fill"
         }
     }
 
@@ -52,6 +60,7 @@ enum WallpaperType: String, CaseIterable, Codable {
         case .standard:   return Color.cdTextTertiary
         case .appearance: return Color.cdAppearanceTint
         case .dynamic:    return Color.cdDynamicTint
+        case .video:      return Color.cdVideoTint
         }
     }
 }
@@ -62,6 +71,7 @@ enum GalleryFilter: Int, CaseIterable {
     case standard = 1
     case dynamic = 2
     case appearance = 3
+    case video = 4
 
     /// Wallpaper kind this filter narrows to, or nil for every preset.
     var type: WallpaperType? {
@@ -70,6 +80,7 @@ enum GalleryFilter: Int, CaseIterable {
         case .standard:   return .standard
         case .dynamic:    return .dynamic
         case .appearance: return .appearance
+        case .video:      return .video
         }
     }
 

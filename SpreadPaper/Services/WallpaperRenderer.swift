@@ -46,24 +46,11 @@ enum WallpaperRenderer {
             throw WallpaperError.contextCreationFailed
         }
 
-        let deviceScale = spec.deviceScale
-        let imageWidth = CGFloat(source.width)
-        let imageHeight = CGFloat(source.height)
-
-        let realOffsetXPx = (spec.offset.width / spec.previewScale) * deviceScale
-        let realOffsetYPx = (spec.offset.height / spec.previewScale) * deviceScale
-        let drawnWidthPx = imageWidth * spec.imageScale * deviceScale
-        let drawnHeightPx = imageHeight * spec.imageScale * deviceScale
-        let canvasWidthPx = spec.totalCanvas.width * deviceScale
-        let canvasHeightPx = spec.totalCanvas.height * deviceScale
-        let centeringXPx = (canvasWidthPx - drawnWidthPx) / 2.0
-        let centeringYPx = (canvasHeightPx - drawnHeightPx) / 2.0
-        let relativeScreenX = spec.screenFrame.origin.x - spec.totalCanvas.origin.x
-        let relativeScreenY = spec.screenFrame.origin.y - spec.totalCanvas.origin.y
-
-        let drawX = centeringXPx + realOffsetXPx - (relativeScreenX * deviceScale)
-        let drawY = centeringYPx - realOffsetYPx - (relativeScreenY * deviceScale)
-        let drawRect = CGRect(x: drawX, y: drawY, width: drawnWidthPx, height: drawnHeightPx)
+        let drawRect = drawRect(
+            sourceSize: CGSize(width: source.width, height: source.height),
+            spec: spec,
+            deviceScale: spec.deviceScale
+        )
 
         context.interpolationQuality = .high
 
@@ -84,6 +71,27 @@ enum WallpaperRenderer {
             throw WallpaperError.renderingFailed
         }
         return output
+    }
+
+    /// Where the whole source lands relative to one display's bottom-left corner.
+    /// `deviceScale` picks the unit: the display's backing scale gives pixels for a still,
+    /// 1 gives points for a video layer in a window on that display.
+    nonisolated static func drawRect(sourceSize: CGSize, spec: RenderSpec, deviceScale: CGFloat) -> CGRect {
+        let realOffsetX = (spec.offset.width / spec.previewScale) * deviceScale
+        let realOffsetY = (spec.offset.height / spec.previewScale) * deviceScale
+        let drawnWidth = sourceSize.width * spec.imageScale * deviceScale
+        let drawnHeight = sourceSize.height * spec.imageScale * deviceScale
+        let centeringX = (spec.totalCanvas.width * deviceScale - drawnWidth) / 2.0
+        let centeringY = (spec.totalCanvas.height * deviceScale - drawnHeight) / 2.0
+        let relativeScreenX = spec.screenFrame.origin.x - spec.totalCanvas.origin.x
+        let relativeScreenY = spec.screenFrame.origin.y - spec.totalCanvas.origin.y
+
+        return CGRect(
+            x: centeringX + realOffsetX - (relativeScreenX * deviceScale),
+            y: centeringY - realOffsetY - (relativeScreenY * deviceScale),
+            width: drawnWidth,
+            height: drawnHeight
+        )
     }
 
     /// Encodes `image` as PNG without touching AppKit.

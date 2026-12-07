@@ -65,13 +65,15 @@ Perfect for:
 
 ## Features
 
-**Three kinds of wallpaper**
+**Four kinds of wallpaper**
 
 🖼️ **Static** – One image, stretched seamlessly across every display
 
 🌓 **Light & Dark** – A light image and a dark one, switched by the macOS appearance
 
 🕑 **Dynamic** – Up to 16 images on a time-of-day schedule, in sync on every screen
+
+🎬 **Video** – One looping video, silent and in sync on every screen, playing while SpreadPaper is open
 
 **In the editor**
 
@@ -119,11 +121,12 @@ Because SpreadPaper is a free, open-source project and not signed with a paid Ap
 
 ## How to Use
 
-1. **First launch** opens a wizard that counts your displays. Drop images on it or browse to pick them, and it takes you straight to the editor.
-2. **Later launches** open the gallery. Click **New Wallpaper** (⌘N) and pick Static, Light & Dark or Dynamic.
+1. **First launch** opens a wizard that counts your displays. Drop images or a video on it, or browse to pick them, and it takes you straight to the matching editor.
+2. **Later launches** open the gallery. Click **New Wallpaper** (⌘N) and pick Static, Light & Dark, Dynamic or Video.
 3. **Position your image** by dragging it on the canvas, and zoom, fit or flip it from the HUD floating over the bottom of the canvas.
 4. **Set the times** on a Dynamic wallpaper by clicking a schedule row in the inspector and dragging the start time on the bar.
 5. **Click "Save & Apply"**, name the preset, and it goes up on every monitor.
+6. **Keep a Video wallpaper playing** by leaving SpreadPaper open; closing its window is fine. Turn on **Open at login** in Settings to bring it back after a restart. When the app quits, a still frame of the video stays as the wallpaper.
 
 ## Show off your setup
 

@@ -1,6 +1,7 @@
 import Foundation
 
-/// Persisted wallpaper: image placement plus the variants and flags for dynamic and light/dark kinds.
+/// Persisted wallpaper: image placement plus the variants and flags for dynamic and light/dark kinds,
+/// or the video a video wallpaper loops.
 struct SavedPreset: Identifiable, Codable, Hashable {
     var id = UUID()
     var name: String
@@ -16,10 +17,14 @@ struct SavedPreset: Identifiable, Codable, Hashable {
     /// Marks a Light/Dark preset as opposed to a time-of-day Dynamic one; both set `isDynamic`.
     /// Files without the key infer it from `timeVariants` on load.
     var isAppearanceBased: Bool = false
+    /// Stored name of the video a video wallpaper loops; `imageFilename` then holds its poster frame.
+    /// Absent on every other kind and in files written before video wallpapers.
+    var videoFilename: String? = nil
 
-    /// Kind of wallpaper this preset produces, derived from the persisted flags.
-    /// Appearance wins over dynamic; neither means static.
+    /// Kind of wallpaper this preset produces, derived from the persisted fields.
+    /// A video wins, then appearance over dynamic; none of them means static.
     var kind: WallpaperType {
+        if videoFilename != nil { return .video }
         if isAppearanceBased { return .appearance }
         if isDynamic { return .dynamic }
         return .standard
@@ -28,10 +33,10 @@ struct SavedPreset: Identifiable, Codable, Hashable {
     /// Keys of the presets JSON; the dynamic and appearance keys may be absent in files on disk.
     private enum CodingKeys: String, CodingKey {
         case id, name, imageFilename, offsetX, offsetY, scale, previewScale, isFlipped
-        case isDynamic, timeVariants, isAppearanceBased
+        case isDynamic, timeVariants, isAppearanceBased, videoFilename
     }
 
-    /// Builds a preset with defaults for the dynamic and appearance fields.
+    /// Builds a preset with defaults for the dynamic, appearance and video fields.
     init(
         id: UUID = UUID(),
         name: String,
@@ -43,7 +48,8 @@ struct SavedPreset: Identifiable, Codable, Hashable {
         isFlipped: Bool,
         isDynamic: Bool = false,
         timeVariants: [TimeVariant] = [],
-        isAppearanceBased: Bool = false
+        isAppearanceBased: Bool = false,
+        videoFilename: String? = nil
     ) {
         self.id = id
         self.name = name
@@ -56,6 +62,7 @@ struct SavedPreset: Identifiable, Codable, Hashable {
         self.isDynamic = isDynamic
         self.timeVariants = timeVariants
         self.isAppearanceBased = isAppearanceBased
+        self.videoFilename = videoFilename
     }
 
     /// Decodes a preset, defaulting fields older files lack and inferring `isAppearanceBased` when absent.
@@ -71,6 +78,7 @@ struct SavedPreset: Identifiable, Codable, Hashable {
         isFlipped = try c.decode(Bool.self, forKey: .isFlipped)
         isDynamic = try c.decodeIfPresent(Bool.self, forKey: .isDynamic) ?? false
         timeVariants = try c.decodeIfPresent([TimeVariant].self, forKey: .timeVariants) ?? []
+        videoFilename = try c.decodeIfPresent(String.self, forKey: .videoFilename)
 
         if let stored = try c.decodeIfPresent(Bool.self, forKey: .isAppearanceBased) {
             isAppearanceBased = stored

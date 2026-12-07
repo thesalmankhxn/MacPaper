@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-SpreadPaper is a native macOS app (Swift 6 / SwiftUI) that spreads images across multiple monitors as wallpaper: one static image, a Light & Dark pair, or a time-of-day schedule. Requires macOS 15.0+ (Sequoia); release builds are universal (Intel and Apple silicon). The marketing site lives in its own repository, [spreadpaper/website](https://github.com/spreadpaper/website).
+SpreadPaper is a native macOS app (Swift 6 / SwiftUI) that spreads images across multiple monitors as wallpaper: one static image, a Light & Dark pair, a time-of-day schedule, or a looping video. Requires macOS 15.0+ (Sequoia); release builds are universal (Intel and Apple silicon). The marketing site lives in its own repository, [spreadpaper/website](https://github.com/spreadpaper/website).
 
 ## Build & Run
 
@@ -23,7 +23,7 @@ Source files organized under `SpreadPaper/`. One external package: PhosphorSwift
 
 ### App
 
-- **App/SpreadPaperApp.swift** — App entry point. ZStack with route-based main content and CreationModal overlay. Forces dark appearance, hidden title bar, wizard on first launch, `Settings` scene. Checks for updates two seconds after launch.
+- **App/SpreadPaperApp.swift** — App entry point. ZStack with route-based main content and CreationModal overlay. Forces dark appearance, hidden title bar, wizard on first launch, `Settings` scene. Checks for updates two seconds after launch. Resumes a video wallpaper after launch has finished, never before: wallpaper windows that are up earlier make macOS skip opening the main window. Also `AppDelegate`, which keeps the main window closed on a launch at login
 
 ### Theme (Cool Dark design system)
 
@@ -34,27 +34,28 @@ Source files organized under `SpreadPaper/`. One external package: PhosphorSwift
 
 ### Navigation
 
-- **Navigation/AppNavigation.swift** — `@Observable` navigation model with `AppRoute` enum (wizard/gallery/editor/editorNew), `WallpaperType` enum (owns each kind's title, subtitle, SF Symbol and tint), `GalleryFilter` enum, and the pending image URLs handed to a new editor
+- **Navigation/AppNavigation.swift** — `@Observable` navigation model with `AppRoute` enum (wizard/gallery/editor/editorNew), `WallpaperType` enum (owns each kind's title, subtitle, SF Symbol and tint, and `imageKinds`, the kinds the editor can switch between), `GalleryFilter` enum, and the pending image URLs handed to a new editor
 
 ### Views
 
-- **Views/WizardView.swift** — 2-step first-run wizard: display count, then an image picker that also accepts drops. One image opens a static editor, several open a dynamic one
+- **Views/WizardView.swift** — 2-step first-run wizard: display count, then a picker for images or a video that also accepts drops. Also `WizardPick` (pure, unit-tested), which names the editor a pick opens: one image a static editor, several a dynamic one, a video the video editor
 - **Views/GalleryView.swift** — Home screen: sidebar filters, search, preset grid, error banner, New Wallpaper button, rename alert and delete confirmation
 - **Views/GalleryCardView.swift** — Preset card with thumbnail, type badge and a Rename / Duplicate / Show in Finder / Delete menu
-- **Views/CreationModal.swift** — Overlay modal picking the wallpaper type (Static / Light & Dark / Dynamic) before a new preset, with an animated monitor hero, a photo credit, a time readout for the Dynamic schedule and arrow-key navigation
-- **Views/EditorView.swift** — Full editor: header, canvas with a floating zoom/fit/flip HUD, and an inspector with type, images, zoom and orientation sections, plus a displays section for bezels that appears only with two or more displays
+- **Views/CreationModal.swift** — Overlay modal picking the wallpaper type (Dynamic / Light & Dark / Static / Video) before a new preset, with an animated monitor hero, a photo credit, a time readout for the Dynamic schedule and arrow-key navigation
+- **Views/EditorView.swift** — Full editor: header, canvas with a floating zoom/fit/flip HUD, and an inspector with type, images, zoom and orientation sections, plus a displays section for bezels that appears only with two or more displays. A video wallpaper is placed by its poster frame and keeps its kind: the type picker offers the image kinds or video alone
 - **Views/EditorCanvasView.swift** — Monitor canvas rendering with image overlay, drag, zoom, snap and image drops
 - **Views/MonitorPreviewView.swift** — Individual monitor outline for the canvas
 - **Views/SpreadPhoto.swift** — `PanelSlice`, `SpreadContent` and `SpreadPhoto`: one scene laid out across several illustration panels, each panel clipped to its own part of it. Used by the creation modal hero and the wizard. Also `HeroPhoto`, the two bundled photographs with their attribution, `HeroCrossfade` (pure, unit-tested), the day-to-night loop the Light & Dark hero reads off the wall clock, `HeroDayPhoto` and `HeroDayCycle` (pure, unit-tested), the four photographs the Dynamic hero runs through a day with the hour each stands for, and `HeroClock`, the one instant both loops are read from
 - **Views/ScheduleView.swift** — `ScheduleDetailModal`, opened from an editor schedule row: the image it schedules, its name, and the time it starts, set from an hour menu, a minute menu and, where the locale names one, a menu for the half of the day, with the following image named in a sentence beside them. Also `ScheduleEntryText` (pure, unit-tested)
 - **Views/SaveDialog.swift** — Overlay that names a preset before Save or Save & Apply
-- **Views/SettingsView.swift** — Native Settings window with General (default display gap, plus the import row while an earlier version's wallpapers are waiting and the remove row once they are in) and Updates tabs
+- **Views/SettingsView.swift** — Native Settings window with General (default display gap, Open at login through `SMAppService`, plus the import row while an earlier version's wallpapers are waiting and the remove row once they are in) and Updates tabs
 - **Views/LegacyImport.swift** — Gallery banner offering to bring in wallpapers an earlier version saved, plus the folder picker both it and Settings run
 
 ### Services
 
-- **Services/WallpaperManager.swift** — `@Observable` class: screen detection, preset persistence, render orchestration and wallpaper application for all three kinds. Applies are serialized behind `isApplying`
-- **Services/WallpaperRenderer.swift** — Pure, `nonisolated` CGContext rendering of one `RenderSpec` (a `Sendable` placement) plus PNG encoding
+- **Services/WallpaperManager.swift** — `@Observable` class: screen detection, preset persistence, render orchestration and wallpaper application for all four kinds. Applies are serialized behind `isApplying`, and each one stops a playing video
+- **Services/WallpaperRenderer.swift** — Pure, `nonisolated` CGContext rendering of one `RenderSpec` (a `Sendable` placement) plus PNG encoding. `drawRect` is the placement math, shared with the video layer
+- **Services/LiveWallpaperController.swift** — Plays a video wallpaper: one borderless window per display at desktop level, each clipping a layer of one shared looping `AVQueuePlayer` to its part of the canvas. Rebuilds on display changes and pauses while the displays sleep, the screen is locked, the session is in the background or every window is covered. Its windows are clear, so the still wallpaper shows through until a frame arrives. Also `VideoPoster`, the first frame a video is placed by
 - **Services/DynamicWallpaperGenerator.swift** — HEIC dynamic desktop file generation with Apple XMP metadata, time-based and appearance-based (based on wallpapper's reverse engineering)
 - **Services/ThumbnailRenderer.swift** — ImageIO downsampling for gallery thumbnails, safe off the main actor
 - **Services/GalleryLoading.swift** — The gallery's thumbnail run, with no view of its own. `renderThumbnails` reports one event per job as it goes, `ThumbnailRun.consume` applies each one and gives up on a run that stops moving, and `GalleryLoading` holds the idle wait, the phase rules, the per-card pending rule and the log lines. Pure and unit-tested
@@ -63,14 +64,14 @@ Source files organized under `SpreadPaper/`. One external package: PhosphorSwift
 - **Services/DisplayLayout.swift** — `Bezel` struct and the frame spacing that pushes displays apart by the bezels between them
 - **Services/WallpaperFilenames.swift** — Names of the rendered per-display files, the display ID a name is keyed on, the tests for pre-1.7.1 legacy names, and the folders under `dynamic/` no preset claims any more
 - **Services/FilenameUtils.swift** — Stored image filenames (`UUID_original.ext`) and the display name read back out
-- **Services/ImageFileFilter.swift** — Keeps only local image file URLs from a drop
+- **Services/ImageFileFilter.swift** — Keeps only local image file URLs from a drop, or movie file URLs in a video editor
 - **Services/UpdateChecker.swift** — Fetches the latest GitHub release, compares versions, parses CHANGELOG.md for the version and date of each release header, read at the release tag and falling back to `main`. Note bodies are never read, so the Updates tab lists versions and links out to GitHub. Non-2xx replies become a `GitHubStatusError` with plain UI copy
 - **Services/SemanticVersion.swift** — semver 2.0 parsing and ordering; unparseable versions never report an update
 - **Services/NSImage+PixelSize.swift** — True pixel size of an `NSImage`, not its point size
 
 ### Models
 
-- **Models/SavedPreset.swift** — Preset data model; `kind` derives the `WallpaperType` from `isAppearanceBased` / `isDynamic`, and decoding migrates presets written before `isAppearanceBased`
+- **Models/SavedPreset.swift** — Preset data model; `kind` derives the `WallpaperType` from `videoFilename` / `isAppearanceBased` / `isDynamic`, and decoding migrates presets written before `isAppearanceBased`
 - **Models/TimeVariant.swift** — One image in a schedule: filename, time of day, and its own offset, scale and flip. Formats times for the user's locale
 - **Models/DisplayInfo.swift** — Connected display, identified by `CGDirectDisplayID`, carrying its frame and bezel
 - **Models/AppSettings.swift** — Persisted settings: `hasCompletedWizard`, `bezelGap`, per-display `bezelWidths`, `bezelPerDisplay`
@@ -83,6 +84,8 @@ Source files organized under `SpreadPaper/`. One external package: PhosphorSwift
 - Per-display files are keyed on `CGDirectDisplayID`, not the screen name, so identical monitors stay distinct: `spreadpaper_wall_{displayID}_{timestamp}.png` and `{displayID}_{timestamp}.heic`
 - Files written before 1.7.1 used screen names; they are deleted only once every connected display has a replacement in place, so the live wallpaper is never removed
 - A fresh timestamp per apply, static and dynamic alike, is what makes macOS reload the image, and macOS stores a wallpaper path per Space, so each display keeps its newest `WallpaperFilenames.retainedRendersPerDisplay` renders rather than only the one just written. `WallpaperFilenames.removableStaticFiles` and `removableDynamicFiles` decide what the wallpapers directory and a preset directory may lose. Renders keyed on a display that is no longer connected are collected there too, on the same clean-apply gate the legacy names use, so a partial failure never triggers the sweep
+- macOS has no video desktop, so a video wallpaper is drawn by the app and lasts only while it runs. A video preset stores its poster frame in `imageFilename` and the video in `videoFilename`; the poster is what the gallery, the editor canvas and the still wallpaper under the video read, and what stays on the desktop once the app quits
+- Deleting a preset removes the image and video it names only when no other preset names them, since a duplicate shares its original's files
 - Deleting a preset takes its `dynamic/<presetId>/` folder with it, and a folder left by a preset that is already gone is collected at launch, once the presets file has been read without error
 - Rendering runs in a detached task over `Sendable` specs, HEIC encoding inside it; only screen detection and applying touch the main actor
 - Bezel compensation spreads the display frames apart by the physical frame widths, per display or uniform (`AppSettings.bezelGap` as the fallback), so a spanned image lines up across the gaps
@@ -105,7 +108,7 @@ Automated via GitHub Actions with `release-please`:
 ## Conventions
 
 - Swift 6 language mode (`SWIFT_VERSION = 6.0`) with default `MainActor` isolation and approachable concurrency, so data-race violations are compile errors
-- Wallpaper rendering and gallery thumbnails run in detached tasks over `Sendable` specs; HEIC encoding runs inside the detached render task; everything else is main-actor isolated by default
+- Wallpaper rendering and gallery thumbnails run in detached tasks over `Sendable` specs; HEIC encoding runs inside the detached render task; everything else is main-actor isolated by default, video playback included
 - async/await for asynchronous work (update checker, rendering); no Combine
 - SwiftUI with `@Observable` macro for managers, `@State` for local UI state, `UserDefaults` behind `AppSettings` for persisted settings
 - A file under `Views/` declares a view. A helper with a file to itself and nothing to draw belongs under `Services/`; a helper small enough to read beside the one view that uses it stays in that view's file, as `HeroCrossfade` and `ScheduleEntryText` do

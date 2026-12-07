@@ -28,6 +28,26 @@ struct SavedPresetKindTests {
         #expect(preset(isDynamic: true, isAppearanceBased: true).kind == .appearance)
     }
 
+    @Test func aVideoFileMakesThePresetAVideo() {
+        var video = preset()
+        video.videoFilename = "clip.mp4"
+        #expect(video.kind == .video)
+    }
+
+    @Test func aVideoPresetKeepsItsVideoThroughEncoding() throws {
+        var video = preset()
+        video.videoFilename = "clip.mp4"
+        let decoded = try JSONDecoder().decode(SavedPreset.self, from: JSONEncoder().encode(video))
+        #expect(decoded == video)
+        #expect(decoded.kind == .video)
+    }
+
+    @Test func aPresetWrittenBeforeVideoDecodesWithoutOne() throws {
+        let decoded = try JSONDecoder().decode(SavedPreset.self, from: legacyPresetJSON(variants: []))
+        #expect(decoded.videoFilename == nil)
+        #expect(decoded.kind == .dynamic)
+    }
+
     /// Variant JSON for a schedule without the `isAppearanceBased` key; every other key is present.
     private func legacyVariantJSON(_ name: String, hour: Int) -> String {
         """

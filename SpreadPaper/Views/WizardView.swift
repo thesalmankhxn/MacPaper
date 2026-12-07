@@ -4,7 +4,7 @@ import SwiftUI
 import UniformTypeIdentifiers
 import PhosphorSwift
 
-/// Two-step first-launch flow: display count, then image selection that opens the editor.
+/// Two-step first-launch flow: display count, then a choice of images or a video that opens the editor.
 struct WizardView: View {
     @Bindable var navigation: AppNavigation
     @State private var settings = AppSettings.shared
@@ -69,7 +69,7 @@ struct WizardView: View {
                 .font(.cd(.largeTitle, .bold))
                 .foregroundStyle(Color.cdTextPrimary)
 
-            Text("One wallpaper across all your monitors.\nPick an image and position it.")
+            Text("One wallpaper across all your monitors.\nPick an image or a video and position it.")
                 .font(.cd(.body))
                 .foregroundStyle(Color.cdTextSecondary)
                 .multilineTextAlignment(.center)
@@ -87,11 +87,11 @@ struct WizardView: View {
 
     private var pickImageStep: some View {
         VStack(spacing: 12) {
-            Text("Choose your wallpaper images")
+            Text("Choose your wallpaper")
                 .font(.cd(.title, .bold))
                 .foregroundStyle(Color.cdTextPrimary)
 
-            Text("Two or more make a dynamic wallpaper.")
+            Text("Two or more images make a dynamic wallpaper.\nA video plays on a loop.")
                 .font(.cd(.body))
                 .foregroundStyle(Color.cdTextSecondary)
                 .multilineTextAlignment(.center)
@@ -108,7 +108,7 @@ struct WizardView: View {
                                 .cdIcon(Color.cdTextPrimary, size: 22)
                         }
 
-                    Text("Drop images here")
+                    Text("Drop images or a video here")
                         .font(.cd(.body))
                         .foregroundStyle(Color.cdTextSecondary)
 
@@ -136,31 +136,45 @@ struct WizardView: View {
         }
     }
 
-    /// Opens a multi-select image panel and hands the chosen files to the editor.
+    /// Opens a multi-select panel for images and movies and hands the chosen files to the editor.
     private func pickImage() {
         let panel = NSOpenPanel()
-        panel.allowedContentTypes = [.image]
+        panel.allowedContentTypes = [.image, .movie]
         panel.allowsMultipleSelection = true
-        panel.message = "Select one or more images"
+        panel.message = "Select images or a video"
         guard panel.runModal() == .OK else { return }
         openEditor(with: panel.urls)
     }
 
-    /// Opens the editor with the dropped images; refuses drops that carry none.
+    /// Opens the editor with the dropped files; refuses drops that carry no image or video.
     private func acceptDrop(_ urls: [URL]) -> Bool {
-        let images = ImageFileFilter.imageURLs(from: urls)
-        guard !images.isEmpty else { return false }
-        openEditor(with: images)
-        return true
+        openEditor(with: urls)
     }
 
-    /// Finishes the wizard and hands the images to a new editor.
-    /// One image means static, two or more mean dynamic.
-    private func openEditor(with urls: [URL]) {
-        guard !urls.isEmpty else { return }
+    /// Finishes the wizard and hands the files to the editor `WizardPick` names for them.
+    /// Returns false, leaving the wizard up, when none of them can be a wallpaper.
+    @discardableResult
+    private func openEditor(with urls: [URL]) -> Bool {
+        guard let pick = WizardPick.editor(for: urls) else { return false }
         settings.hasCompletedWizard = true
-        let type: WallpaperType = urls.count == 1 ? .standard : .dynamic
-        navigation.navigateToNewEditor(type: type, imageURLs: urls)
+        navigation.navigateToNewEditor(type: pick.type, imageURLs: pick.urls)
+        return true
+    }
+}
+
+/// What the files chosen in the wizard open.
+enum WizardPick {
+    /// The editor kind for a pick and the files it takes, or nil when none can be a wallpaper.
+    /// One image is static and several are a schedule. A pick of videos alone opens the video
+    /// editor with the first, since a video wallpaper loops one. Images win a mixed pick,
+    /// which sets aside the fewest of the files chosen.
+    nonisolated static func editor(for urls: [URL]) -> (type: WallpaperType, urls: [URL])? {
+        let images = ImageFileFilter.imageURLs(from: urls)
+        if !images.isEmpty {
+            return (images.count == 1 ? .standard : .dynamic, images)
+        }
+        guard let video = ImageFileFilter.videoURLs(from: urls).first else { return nil }
+        return (.video, [video])
     }
 }
 

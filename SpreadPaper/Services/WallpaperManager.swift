@@ -32,6 +32,12 @@ class WallpaperManager {
 
     private let store: PresetStore
     private let activePresetKey = "activePresetId"
+    /// The video wallpaper, while one plays. It reads the display layout through this manager
+    /// so its windows are spaced by the same bezels as the stills.
+    @ObservationIgnored private lazy var live = LiveWallpaperController { [unowned self] in
+        refreshScreens()
+        return (connectedScreens, totalCanvas)
+    }
 
     /// Loads screens, presets and the active preset id; `store` defaults to the app support directory.
     init(store: PresetStore? = nil) {
@@ -332,12 +338,57 @@ class WallpaperManager {
         persistPresets()
     }
 
-    /// Removes a preset, the image in `imageFilename` and its rendered HEICs.
-    /// Clears the active preset when it was the one applied.
+    /// Copies the video into the app data directory, writes its poster frame beside it and appends
+    /// a video preset with its placement. The poster is what the gallery, the editor canvas and the
+    /// still wallpaper under the video all read, so a video preset needs no path of its own there.
+    func saveVideoPreset(name: String, videoUrl: URL, poster: NSImage, offset: CGSize, scale: CGFloat, previewScale: CGFloat, isFlipped: Bool) {
+        let destDir = getAppDataDirectory()
+        let videoFilename = FilenameUtils.storedName(uuid: UUID(), originalFilename: videoUrl.lastPathComponent)
+        let posterFilename = FilenameUtils.storedName(
+            uuid: UUID(),
+            originalFilename: videoUrl.deletingPathExtension().appendingPathExtension("png").lastPathComponent
+        )
+        let videoDest = destDir.appending(path: videoFilename)
+
+        do {
+            // shortcut: copies on the main actor, instant on one APFS volume; move off-main if videos on external drives stall the UI
+            try FileManager.default.copyItem(at: videoUrl, to: videoDest)
+            do {
+                let data = try WallpaperRenderer.pngData(cgImage(from: poster))
+                try data.write(to: destDir.appending(path: posterFilename), options: .atomic)
+            } catch {
+                try? FileManager.default.removeItem(at: videoDest)
+                throw error
+            }
+            presets.append(SavedPreset(
+                name: name,
+                imageFilename: posterFilename,
+                offsetX: offset.width,
+                offsetY: offset.height,
+                scale: scale,
+                previewScale: previewScale,
+                isFlipped: isFlipped,
+                videoFilename: videoFilename
+            ))
+            persistPresets()
+        } catch {
+            logger.error("Saving video preset failed: \(error, privacy: .public)")
+            lastError = "The preset couldn't be saved."
+        }
+    }
+
+    /// Removes a preset, its rendered HEICs, and the image and video it names unless another
+    /// preset still names them: a duplicate shares its original's files.
+    /// Clears the active preset when it was the one applied, taking a playing video with it.
     /// Variant images stay on disk.
     func deletePreset(_ preset: SavedPreset) {
-        let fileUrl = getAppDataDirectory().appending(path: preset.imageFilename)
-        try? FileManager.default.removeItem(at: fileUrl)
+        let others = presets.filter { $0.id != preset.id }
+        if !others.contains(where: { $0.imageFilename == preset.imageFilename }) {
+            try? FileManager.default.removeItem(at: getAppDataDirectory().appending(path: preset.imageFilename))
+        }
+        if let video = preset.videoFilename, !others.contains(where: { $0.videoFilename == video }) {
+            try? FileManager.default.removeItem(at: getAppDataDirectory().appending(path: video))
+        }
         let renderDir = dynamicDirectoryURL.appending(path: preset.id.uuidString, directoryHint: .isDirectory)
         try? FileManager.default.removeItem(at: renderDir)
         if let idx = presets.firstIndex(where: { $0.id == preset.id }) {
@@ -346,12 +397,18 @@ class WallpaperManager {
         }
         if activePresetId == preset.id {
             setActivePreset(nil)
+            live.stop()
         }
     }
 
     /// Location of a preset's stored image inside the app data directory.
     func getImageUrl(for preset: SavedPreset) -> URL {
         return getAppDataDirectory().appending(path: preset.imageFilename)
+    }
+
+    /// Location of a video preset's stored video, nil for every other kind.
+    func getVideoUrl(for preset: SavedPreset) -> URL? {
+        preset.videoFilename.map { getAppDataDirectory().appending(path: $0) }
     }
 
     /// Lets views that edit `presets` in place, such as a rename, write the change to disk.
@@ -438,11 +495,13 @@ class WallpaperManager {
     }
 
     /// Marks an apply as started. Returns false when one is already running.
+    /// Whatever is applied replaces a playing video, so that stops here.
     private func beginApply() -> Bool {
         guard !isApplying else {
             logger.info("Apply ignored: another apply is still running")
             return false
         }
+        live.stop()
         isApplying = true
         lastError = nil
         return true
@@ -554,6 +613,35 @@ class WallpaperManager {
             succeeded: succeeded,
             removable: WallpaperFilenames.removableStaticFiles(in:displayIDs:keeping:sweepLegacy:)
         )
+    }
+
+    /// Sets the poster as each display's still wallpaper, then plays the video over it.
+    /// The still is what shows on the lock screen and once the app has quit.
+    /// A failed still leaves `lastError` set and the video not started.
+    func applyVideoWallpaper(poster: NSImage, videoURL: URL, imageOffset: CGSize, scale: CGFloat, previewScale: CGFloat, isFlipped: Bool) async {
+        guard !isApplying else { return }
+        await setWallpaper(originalImage: poster, imageOffset: imageOffset, scale: scale, previewScale: previewScale, isFlipped: isFlipped)
+        guard lastError == nil else { return }
+        live.start(LiveWallpaperSource(
+            videoURL: videoURL, size: poster.pixelSize,
+            offset: imageOffset, scale: scale, previewScale: previewScale, isFlipped: isFlipped
+        ))
+    }
+
+    /// Starts the active preset's video again after a launch, from the files already stored.
+    /// The still wallpaper from the last apply is in place, so nothing is rendered.
+    /// Called by the app once it is up, never from `init`, which must stay free of windows.
+    func resumeLiveWallpaper() {
+        guard !live.isRunning,
+              let preset = presets.first(where: { $0.id == activePresetId }),
+              let videoURL = getVideoUrl(for: preset),
+              FileManager.default.fileExists(atPath: videoURL.path),
+              let size = ThumbnailRenderer.pixelSize(of: getImageUrl(for: preset)) else { return }
+        live.start(LiveWallpaperSource(
+            videoURL: videoURL, size: size,
+            offset: CGSize(width: preset.offsetX, height: preset.offsetY),
+            scale: preset.scale, previewScale: preset.previewScale, isFlipped: preset.isFlipped
+        ))
     }
 
     /// Renders every variant per display into a time-based HEIC and sets it as the desktop image.

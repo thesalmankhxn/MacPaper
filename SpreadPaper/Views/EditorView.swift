@@ -16,6 +16,8 @@ struct EditorView: View {
     @State private var wallpaperType: WallpaperType
     @State private var loadedImages: [NSImage] = []
     @State private var originalUrls: [URL] = []
+    /// The video of a video wallpaper; `loadedImages` then holds its poster frame, which the canvas shows.
+    @State private var videoURL: URL? = nil
     @State private var variants: [TimeVariant] = []
     @State private var selectedVariantIndex: Int = 0
     /// Stable session ID used as the HEIC directory key for unsaved appearance presets.
@@ -79,6 +81,7 @@ struct EditorView: View {
         switch wallpaperType {
         case .standard, .dynamic: return !loadedImages.isEmpty
         case .appearance: return loadedImages.count == 2
+        case .video: return !loadedImages.isEmpty && videoURL != nil
         }
     }
 
@@ -266,6 +269,7 @@ struct EditorView: View {
                 manager: manager,
                 onSelectImage: addImages,
                 onDropImages: { importImages($0) },
+                takesVideo: wallpaperType == .video,
                 currentPreviewScale: $currentPreviewScale
             )
             .padding(64)
@@ -382,7 +386,7 @@ struct EditorView: View {
                     get: { wallpaperType },
                     set: { switchType(to: $0) }
                 ),
-                options: WallpaperType.allCases.map { ($0, $0.title) }
+                options: typeOptions.map { ($0, $0.title) }
             )
         } hint: {
             Text(wallpaperType.subtitle)
@@ -392,6 +396,12 @@ struct EditorView: View {
         }
     }
 
+    /// Kinds the type picker offers. A video stays a video: its media cannot become an image
+    /// or the reverse, so the picker holds the image kinds or video alone.
+    private var typeOptions: [WallpaperType] {
+        wallpaperType == .video ? [.video] : WallpaperType.imageKinds
+    }
+
     // MARK: - Images
 
     @ViewBuilder
@@ -399,6 +409,10 @@ struct EditorView: View {
         switch wallpaperType {
         case .standard:
             InspectorField(label: "Image") {
+                staticImageRow
+            }
+        case .video:
+            InspectorField(label: "Video") {
                 staticImageRow
             }
         case .appearance:
@@ -429,7 +443,7 @@ struct EditorView: View {
     private var staticImageRow: some View {
         ImageRow(
             thumb: loadedImages.first,
-            title: variants.first.map { FilenameUtils.displayName(for: $0.imageFilename).ifEmpty("Untitled") } ?? "",
+            title: staticTitle,
             subtitle: staticSubtitle,
             isSelected: !loadedImages.isEmpty,
             isEmpty: loadedImages.isEmpty,
@@ -440,8 +454,16 @@ struct EditorView: View {
         )
     }
 
+    /// Name of the file in the single slot: the video for a video wallpaper, else the image.
+    private var staticTitle: String {
+        let stored = videoURL?.lastPathComponent ?? variants.first?.imageFilename
+        return stored.map { FilenameUtils.displayName(for: $0).ifEmpty("Untitled") } ?? ""
+    }
+
     private var staticSubtitle: String {
-        guard let img = loadedImages.first else { return "Choose image…" }
+        guard let img = loadedImages.first else {
+            return wallpaperType == .video ? "Choose video…" : "Choose image…"
+        }
         return dimensions(for: img)
     }
 
@@ -740,7 +762,7 @@ struct EditorView: View {
 
         let keep: Int
         switch newType {
-        case .standard: keep = min(1, oldCount)
+        case .standard, .video: keep = min(1, oldCount)
         case .appearance: keep = min(2, oldCount)
         case .dynamic: keep = oldCount
         }
@@ -768,7 +790,7 @@ struct EditorView: View {
                 variants[1].hour = 0
                 variants[1].minute = 0
             }
-        case .dynamic:
+        case .dynamic, .video:
             break
         }
 
@@ -805,18 +827,43 @@ struct EditorView: View {
         }
     }
 
-    /// Opens the file picker; multiple selection only for dynamic wallpapers.
+    /// Opens the file picker; multiple selection only for dynamic wallpapers, movies only for video.
     private func addImages() {
         let panel = NSOpenPanel()
-        panel.allowedContentTypes = [.image]
+        panel.allowedContentTypes = wallpaperType == .video ? [.movie] : [.image]
         panel.allowsMultipleSelection = wallpaperType == .dynamic
         guard panel.runModal() == .OK else { return }
         importImages(panel.urls)
     }
 
+    /// Takes a video as the wallpaper's media, with its first frame as the poster the canvas places.
+    private func importVideo(_ url: URL) {
+        Task {
+            guard let frame = await VideoPoster.firstFrame(of: url) else {
+                showToast("Couldn't read video")
+                return
+            }
+            loadedImages = [NSImage(cgImage: frame, size: NSSize(width: frame.width, height: frame.height))]
+            originalUrls = [url]
+            variants = [TimeVariant(imageFilename: url.lastPathComponent, hour: 12, minute: 0)]
+            videoURL = url
+            selectedVariantIndex = 0
+            fitImage()
+        }
+    }
+
     /// Loads image files past the duplicate and limit checks and reports the outcome.
     /// With `quiet` the toast only appears when a file was left out.
+    /// In a video editor the first movie among them becomes the wallpaper's video.
     private func importImages(_ urls: [URL], quiet: Bool = false) {
+        guard wallpaperType != .video else {
+            if let url = ImageFileFilter.videoURLs(from: urls).first {
+                importVideo(url)
+            } else if !urls.isEmpty {
+                showToast("A video wallpaper takes a video file")
+            }
+            return
+        }
         let fresh = urls.filter { !originalUrls.contains($0) }
         guard !fresh.isEmpty else {
             if !urls.isEmpty { showToast("Already added") }
@@ -841,7 +888,7 @@ struct EditorView: View {
 
     /// Most images the current wallpaper type can hold.
     private var maxImages: Int {
-        wallpaperType == .appearance ? 2 : wallpaperType == .dynamic ? 16 : 1
+        wallpaperType == .appearance ? 2 : wallpaperType == .dynamic ? 16 : 1  // static and video hold one
     }
 
     /// Appends readable images up to the type's limit and returns how many were added.
@@ -895,6 +942,7 @@ struct EditorView: View {
     /// Light/dark variants are ordered light first.
     private func loadExistingPreset(_ preset: SavedPreset) {
         presetName = preset.name
+        videoURL = manager.getVideoUrl(for: preset)
 
         if preset.isDynamic && !preset.timeVariants.isEmpty {
             let sortedVariants: [TimeVariant]
@@ -971,6 +1019,12 @@ struct EditorView: View {
                 originalImage: image, imageOffset: currentOffset,
                 scale: currentScale, previewScale: currentPreviewScale, isFlipped: currentFlip
             )
+        case .video:
+            guard let poster = loadedImages.first, let videoURL else { return }
+            await manager.applyVideoWallpaper(
+                poster: poster, videoURL: videoURL, imageOffset: currentOffset,
+                scale: currentScale, previewScale: currentPreviewScale, isFlipped: currentFlip
+            )
         case .dynamic:
             guard variants.count >= 2 else { return }
             let v = variants.first ?? variants[0]
@@ -1012,7 +1066,7 @@ struct EditorView: View {
             manager.presets[index].name = name
             manager.presets[index].timeVariants = variants
             manager.presets[index].isAppearanceBased = (effectiveType == .appearance)
-            manager.presets[index].isDynamic = (effectiveType != .standard)
+            manager.presets[index].isDynamic = (effectiveType == .dynamic || effectiveType == .appearance)
             if let first = variants.first {
                 manager.presets[index].offsetX = first.offsetX
                 manager.presets[index].offsetY = first.offsetY
@@ -1022,7 +1076,23 @@ struct EditorView: View {
             }
             manager.persistPresetsPublic()
         } else {
-            if effectiveType == .standard, let firstUrl = originalUrls.first, let v = variants.first {
+            if effectiveType == .video {
+                guard let videoURL, let poster = loadedImages.first, let v = variants.first else { return }
+                let countBefore = manager.presets.count
+                manager.saveVideoPreset(
+                    name: name,
+                    videoUrl: videoURL,
+                    poster: poster,
+                    offset: CGSize(width: v.offsetX, height: v.offsetY),
+                    scale: v.scale,
+                    previewScale: currentPreviewScale,
+                    isFlipped: v.isFlipped
+                )
+                // An apply that follows plays the stored copy, which outlives the picked file.
+                if manager.presets.count > countBefore, let saved = manager.presets.last {
+                    self.videoURL = manager.getVideoUrl(for: saved)
+                }
+            } else if effectiveType == .standard, let firstUrl = originalUrls.first, let v = variants.first {
                 manager.savePreset(
                     name: name,
                     originalUrl: firstUrl,

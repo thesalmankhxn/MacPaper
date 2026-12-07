@@ -245,9 +245,9 @@ private struct HeroView: View {
         ZStack {
             // A faded-out credit still hit-tests and still reads aloud, over the one on show.
             PhotoCredit(photo: .day)
-                .opacity(selectedType == .standard ? 1 : 0)
-                .allowsHitTesting(selectedType == .standard)
-                .accessibilityHidden(selectedType != .standard)
+                .opacity(selectedType.showsStillHero ? 1 : 0)
+                .allowsHitTesting(selectedType.showsStillHero)
+                .accessibilityHidden(!selectedType.showsStillHero)
             ThemedCredit(elapsed: clock.themed)
                 .opacity(selectedType == .appearance ? 1 : 0)
                 .allowsHitTesting(selectedType == .appearance)
@@ -454,6 +454,12 @@ enum MonitorPosition: CaseIterable {
     case leftSide, main, rightSide
 }
 
+private extension WallpaperType {
+    /// True for the kinds whose hero is the one still photograph: static, and video,
+    /// which has no bundled film to show and is spread the same way.
+    var showsStillHero: Bool { self == .standard || self == .video }
+}
+
 /// Cross-fades the three kind scenes so switching kinds animates in place.
 private struct SceneStack: View {
     let selectedType: WallpaperType
@@ -463,7 +469,7 @@ private struct SceneStack: View {
     var body: some View {
         ZStack {
             SpreadPhoto(slice: slice)
-                .opacity(selectedType == .standard ? 1 : 0)
+                .opacity(selectedType.showsStillHero ? 1 : 0)
             ThemedScene(slice: slice, elapsed: clock.themed)
                 .opacity(selectedType == .appearance ? 1 : 0)
             DayScene(slice: slice, elapsed: clock.day)
@@ -525,7 +531,8 @@ private struct PillPicker: View {
                             .font(.cd(.body, isActive ? .semibold : .medium))
                     }
                     .foregroundStyle(isActive ? Color.cdTextPrimary : Color.cdTextSecondary)
-                    .padding(.horizontal, 14)
+                    // Four pills share the row; the longest label needs the room a wider inset would take.
+                    .padding(.horizontal, 10)
                     .padding(.vertical, 10)
                     .frame(maxWidth: .infinity)
                     .contentShape(Rectangle())

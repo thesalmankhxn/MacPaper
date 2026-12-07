@@ -1,5 +1,6 @@
 // SpreadPaper/Views/SettingsView.swift
 
+import ServiceManagement
 import SwiftUI
 
 /// Native macOS Settings window with a General and an Updates tab.
@@ -19,12 +20,14 @@ struct SettingsView: View {
 
 // MARK: - General
 
-/// Display settings, and the offer to bring in an earlier version's wallpapers.
+/// Display settings, opening at login, and the offer to bring in an earlier version's wallpapers.
 private struct GeneralSettingsTab: View {
     @State private var settings = AppSettings.shared
     @State private var toastMessage: String? = nil
     @State private var folderPendingRemoval: URL? = nil
     @State private var isImporting: Bool = false
+    /// What the system holds, read back after every change; the app keeps no flag of its own.
+    @State private var opensAtLogin = SMAppService.mainApp.status == .enabled
     let manager: WallpaperManager
 
     var body: some View {
@@ -49,6 +52,14 @@ private struct GeneralSettingsTab: View {
                 Text("Gap between adjacent displays in screen points. Per-display widths are set in the editor.")
             }
 
+            Section {
+                Toggle("Open at login", isOn: openAtLogin)
+            } header: {
+                Text("Startup")
+            } footer: {
+                Text("A video wallpaper plays only while SpreadPaper is open.")
+            }
+
             if showsLegacySection {
                 Section {
                     if manager.canOfferLegacyImport {
@@ -71,7 +82,7 @@ private struct GeneralSettingsTab: View {
             }
         }
         .formStyle(.grouped)
-        .frame(height: showsLegacySection ? 260 : 170)
+        .frame(height: showsLegacySection ? 370 : 280)
         .toast($toastMessage, topPadding: 16)
         .onChange(of: settings.bezelGap) { _, _ in manager.refreshScreens() }
         .confirmationDialog(
@@ -115,6 +126,25 @@ private struct GeneralSettingsTab: View {
             }
             folderPendingRemoval = nil
         }
+    }
+
+    /// Registers or removes the app as a login item, then shows what the system ended up with.
+    private var openAtLogin: Binding<Bool> {
+        Binding(
+            get: { opensAtLogin },
+            set: { wanted in
+                do {
+                    if wanted {
+                        try SMAppService.mainApp.register()
+                    } else {
+                        try SMAppService.mainApp.unregister()
+                    }
+                } catch {
+                    toastMessage = "The login setting couldn't be changed."
+                }
+                opensAtLogin = SMAppService.mainApp.status == .enabled
+            }
+        )
     }
 
     /// Binding that keeps typed values inside the stepper range.
