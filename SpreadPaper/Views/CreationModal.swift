@@ -1,0 +1,742 @@
+// SpreadPaper/Views/CreationModal.swift
+
+import SwiftUI
+import AppKit
+
+/// Overlay for picking a wallpaper kind before a new editor opens, with an animated preview of each.
+/// Arrow keys cycle, Return confirms, Escape dismisses.
+struct CreationModal: View {
+    @Bindable var navigation: AppNavigation
+    let manager: WallpaperManager
+
+    @State private var selectedType: WallpaperType = .creationDefault
+    @State private var monitorScale: CGFloat = 1.0
+    @State private var hasAppeared = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Namespace private var pillNs
+
+    private var displayCount: Int { manager.connectedScreens.count }
+
+    var body: some View {
+        ZStack {
+            BackdropBlur()
+                .ignoresSafeArea()
+                .onTapGesture { dismiss() }
+
+            Color.cdOverlayScrim
+                .ignoresSafeArea()
+                .allowsHitTesting(false)
+
+            modalCard
+                .opacity(hasAppeared ? 1 : 0)
+                .scaleEffect(hasAppeared ? 1.0 : 0.985)
+                .offset(y: hasAppeared ? 0 : 8)
+        }
+        .onAppear {
+            withAnimation(.timingCurve(0.2, 0.9, 0.25, 1, duration: 0.34)) {
+                hasAppeared = true
+            }
+        }
+        .background(KeyboardHandler(
+            onLeft: { cycle(by: -1) },
+            onRight: { cycle(by: 1) },
+            onReturn: { confirm() },
+            onEscape: { dismiss() }
+        ))
+    }
+
+    // MARK: - Card
+
+    private var modalCard: some View {
+        VStack(spacing: 0) {
+            HeroView(selectedType: selectedType, monitorScale: monitorScale)
+                .frame(height: 260)
+                .clipped()
+                .overlay(alignment: .bottom) {
+                    Rectangle().fill(Color.cdBorder).frame(height: 1)
+                }
+
+            VStack(spacing: 20) {
+                // Head
+                VStack(spacing: 6) {
+                    Text("NEW WALLPAPER")
+                        .font(.cd(.subheadline, .semibold))
+                        .tracking(1.1)
+                        .foregroundStyle(Color.cdAccent.opacity(0.9))
+                    Text("Let's make something beautiful.")
+                        .font(.cd(.largeTitle, .bold))
+                        .tracking(-0.48)
+                        .foregroundStyle(Color.cdTextPrimary)
+                }
+
+                PillPicker(selection: $selectedType, namespace: pillNs, onChange: handleTypeChange)
+
+                Caption(type: selectedType)
+
+                Footer(
+                    displayCount: displayCount,
+                    selectedType: selectedType,
+                    onCancel: { dismiss() },
+                    onContinue: { confirm() }
+                )
+            }
+            .padding(.horizontal, 32)
+            .padding(.top, 26)
+            .padding(.bottom, 26)
+        }
+        .frame(width: 600)
+        .background(Color.cdBgSecondary)
+        .clipShape(RoundedRectangle(cornerRadius: 18))
+        .overlay(
+            RoundedRectangle(cornerRadius: 18)
+                .stroke(Color.cdBorder, lineWidth: 1)
+        )
+        .overlay(alignment: .top) {
+            // Subtle inner highlight on the top edge
+            LinearGradient(
+                colors: [Color.cdHighlightStrokeSoft, .clear],
+                startPoint: .top, endPoint: .bottom
+            )
+            .frame(height: 1)
+            .clipShape(RoundedRectangle(cornerRadius: 18))
+            .allowsHitTesting(false)
+        }
+        .overlay(alignment: .topTrailing) {
+            CloseButton(action: dismiss)
+                .padding(14)
+        }
+        .shadow(color: .cdShadowStrong, radius: 80, y: 30)
+    }
+
+    // MARK: - Behavior
+
+    /// Bounces the monitor illustration on a kind change; skipped under Reduce Motion.
+    private func handleTypeChange(from old: WallpaperType, to new: WallpaperType) {
+        guard old != new, !reduceMotion else { return }
+        monitorScale = 0.96
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.01) {
+            withAnimation(.easeOut(duration: 0.26)) {
+                monitorScale = 1.0
+            }
+        }
+    }
+
+    /// Moves the selection by `delta` through the kinds, wrapping at both ends.
+    private func cycle(by delta: Int) {
+        let order = WallpaperType.creationOrder
+        guard let idx = order.firstIndex(of: selectedType) else { return }
+        let next = order[(idx + delta + order.count) % order.count]
+        let prev = selectedType
+        withAnimation(.timingCurve(0.4, 0, 0.2, 1, duration: 0.32)) {
+            selectedType = next
+        }
+        handleTypeChange(from: prev, to: next)
+    }
+
+    /// Opens a new editor for the selected kind.
+    private func confirm() {
+        navigation.navigateToNewEditor(type: selectedType)
+    }
+
+    /// Closes the modal without creating anything.
+    private func dismiss() {
+        navigation.showCreationModal = false
+    }
+}
+
+// MARK: - Backdrop blur
+
+/// In-window HUD blur behind the card.
+private struct BackdropBlur: NSViewRepresentable {
+    /// Built once; material and state never change afterwards.
+    func makeNSView(context: Context) -> NSVisualEffectView {
+        let v = NSVisualEffectView()
+        v.material = .hudWindow
+        v.blendingMode = .withinWindow
+        v.state = .active
+        return v
+    }
+    /// Nothing changes after creation.
+    func updateNSView(_ nsView: NSVisualEffectView, context: Context) {}
+}
+
+// MARK: - Close button
+
+/// Glass close button in the card's top-right corner.
+private struct CloseButton: View {
+    let action: () -> Void
+    @State private var hover = false
+
+    var body: some View {
+        Button(action: action) {
+            ZStack {
+                RoundedRectangle(cornerRadius: 8)
+                    .fill(Color.cdBgElevated.opacity(0.75))
+                    .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 8))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 8)
+                            .stroke(Color.cdBorder, lineWidth: 1)
+                    )
+                Image(systemName: "xmark")
+                    .font(.cd(.caption, .bold))
+                    .foregroundStyle(hover ? Color.cdTextPrimary : Color.cdTextSecondary)
+            }
+            .frame(width: 28, height: 28)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Close")
+        .onHover { hover = $0 }
+    }
+}
+
+// MARK: - Hero
+
+/// Card header: tinted glow plus the three-monitor illustration for the selected kind.
+private struct HeroView: View {
+    let selectedType: WallpaperType
+    let monitorScale: CGFloat
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    /// Nothing in the hero moves unless a kind that loops is up and motion is allowed.
+    private var isStill: Bool {
+        reduceMotion || (selectedType != .appearance && selectedType != .dynamic)
+    }
+
+    var body: some View {
+        // One clock for every panel, the credit and the readout, so the spread turns on one instant.
+        TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: isStill)) { context in
+            let clock = HeroClock(date: context.date, reduceMotion: reduceMotion)
+            scene(clock: clock)
+                .overlay(alignment: .bottom) { credit(clock: clock) }
+                .overlay(alignment: .bottomLeading) { readout(clock: clock) }
+        }
+    }
+
+    /// Tinted glow behind the three-monitor illustration for the selected kind.
+    private func scene(clock: HeroClock) -> some View {
+        ZStack {
+            Color.cdCanvasBg
+            RadialGradient(
+                colors: [selectedType.tint.opacity(0.28), .clear],
+                center: .bottom,
+                startRadius: 0,
+                endRadius: 280
+            )
+            .animation(.easeInOut(duration: 0.4), value: selectedType)
+
+            GeometryReader { geo in
+                let inset = (top: 40.0, sides: 40.0, bottom: 50.0)
+                let groupRect = CGRect(
+                    x: inset.sides,
+                    y: inset.top,
+                    width: geo.size.width - inset.sides * 2,
+                    height: geo.size.height - inset.top - inset.bottom
+                )
+                MonitorGroup(selectedType: selectedType, clock: clock)
+                    .frame(width: groupRect.width, height: groupRect.height)
+                    .position(x: groupRect.midX, y: groupRect.midY)
+                    .scaleEffect(monitorScale)
+            }
+        }
+    }
+
+    /// Attribution for the kind on screen, one photographer at a time.
+    private func credit(clock: HeroClock) -> some View {
+        ZStack {
+            // A faded-out credit still hit-tests and still reads aloud, over the one on show.
+            PhotoCredit(photo: .day)
+                .opacity(selectedType == .standard ? 1 : 0)
+                .allowsHitTesting(selectedType == .standard)
+                .accessibilityHidden(selectedType != .standard)
+            ThemedCredit(elapsed: clock.themed)
+                .opacity(selectedType == .appearance ? 1 : 0)
+                .allowsHitTesting(selectedType == .appearance)
+                .accessibilityHidden(selectedType != .appearance)
+            DayCredit(elapsed: clock.day)
+                .opacity(selectedType == .dynamic ? 1 : 0)
+                .allowsHitTesting(selectedType == .dynamic)
+                .accessibilityHidden(selectedType != .dynamic)
+        }
+        .padding(.bottom, 12)
+        .animation(.easeInOut(duration: 0.4), value: selectedType)
+    }
+
+    /// Time of day the Dynamic schedule has reached, under a word saying what it is.
+    /// The other kinds keep no schedule, so it fades out for them.
+    private func readout(clock: HeroClock) -> some View {
+        // A time that ticks through a loop is chrome on the animation, and only noise read aloud.
+        HStack(alignment: .firstTextBaseline, spacing: 5) {
+            Text("Time")
+                .font(.cd(.caption2, .medium))
+                .tracking(0.4)
+            Text(TimeVariant.clockString(hour: HeroDayCycle.hour(at: clock.day), minute: 0))
+                .font(.cd(.subheadline, .medium).monospacedDigit())
+        }
+        .foregroundStyle(Color.cdTextTertiary)
+        .padding(.leading, 20)
+        .padding(.bottom, 12)
+        .opacity(selectedType == .dynamic ? 1 : 0)
+        .accessibilityHidden(true)
+        .animation(.easeInOut(duration: 0.4), value: selectedType)
+    }
+}
+
+/// Attribution for one hero photograph, linking the photographer and Unsplash.
+private struct PhotoCredit: View {
+    let photographer: String
+    let profile: URL
+    let page: URL
+
+    /// Credits one of the Light & Dark pair.
+    init(photo: HeroPhoto) {
+        photographer = photo.photographer
+        profile = photo.profile
+        page = photo.page
+    }
+
+    /// Credits one photograph out of the day.
+    init(photo: HeroDayPhoto) {
+        photographer = photo.photographer
+        profile = photo.profile
+        page = photo.page
+    }
+
+    var body: some View {
+        HStack(spacing: 0) {
+            Text("Photo by ")
+            Link(photographer, destination: profile)
+                .underline()
+            Text(" on ")
+            Link("Unsplash", destination: page)
+                .underline()
+        }
+        .font(.cd(.caption))
+        .foregroundStyle(Color.cdTextSecondary)
+        .tint(Color.cdTextSecondary)
+    }
+}
+
+/// Credit for whichever photograph the Light & Dark hero is showing.
+/// One name hands over to the other as the dissolve passes halfway.
+private struct ThemedCredit: View {
+    let elapsed: TimeInterval
+
+    var body: some View {
+        ZStack {
+            ForEach(HeroPhoto.allCases, id: \.self) { photo in
+                let opacity = HeroCrossfade.creditOpacity(of: photo, at: elapsed)
+                PhotoCredit(photo: photo)
+                    .opacity(opacity)
+                    .allowsHitTesting(opacity > 0)
+                    .accessibilityHidden(opacity == 0)
+            }
+        }
+    }
+}
+
+/// Credit for whichever photograph of the day the Dynamic hero is showing.
+/// One name hands over to the next as the dissolve passes halfway.
+private struct DayCredit: View {
+    let elapsed: TimeInterval
+
+    var body: some View {
+        ZStack {
+            ForEach(Array(HeroDayCycle.photographs.enumerated()), id: \.element.id) { index, photo in
+                let opacity = HeroDayCycle.creditOpacity(of: index, at: elapsed)
+                PhotoCredit(photo: photo)
+                    .opacity(opacity)
+                    .allowsHitTesting(opacity > 0)
+                    .accessibilityHidden(opacity == 0)
+            }
+        }
+    }
+}
+
+/// Where the three hero panels sit inside the one scene they share.
+/// Side panels are shorter than the main one and centred on it.
+struct HeroSpread: Equatable {
+    /// Space between two panels, which the scene runs on behind.
+    static let gap: CGFloat = 6
+
+    /// Panel width over panel height.
+    static let aspectRatio: CGFloat = 16.0 / 10.0
+
+    /// Side panel height over the main one's.
+    static let sideRatio: CGFloat = 0.82
+
+    /// Size of the scene the three panels are cut from.
+    let spread: CGSize
+
+    /// The left panel's rectangle inside the scene.
+    let left: CGRect
+
+    /// The main panel's rectangle inside the scene.
+    let main: CGRect
+
+    /// The right panel's rectangle inside the scene.
+    let right: CGRect
+
+    /// Lays the three panels out for a hero of the given height.
+    init(height: CGFloat) {
+        let mainWidth = height * Self.aspectRatio
+        let sideHeight = height * Self.sideRatio
+        let sideWidth = sideHeight * Self.aspectRatio
+        let sideTop = (height - sideHeight) / 2
+        spread = CGSize(width: sideWidth * 2 + mainWidth + Self.gap * 2, height: height)
+        left = CGRect(x: 0, y: sideTop, width: sideWidth, height: sideHeight)
+        main = CGRect(x: left.maxX + Self.gap, y: 0, width: mainWidth, height: height)
+        right = CGRect(x: main.maxX + Self.gap, y: sideTop, width: sideWidth, height: sideHeight)
+    }
+
+    /// The part of the scene one panel shows.
+    func slice(_ position: MonitorPosition) -> PanelSlice {
+        switch position {
+        case .leftSide: PanelSlice(spread: spread, frame: left)
+        case .main: PanelSlice(spread: spread, frame: main)
+        case .rightSide: PanelSlice(spread: spread, frame: right)
+        }
+    }
+}
+
+/// Three 16:10 monitors, a full-height main one flanked by two smaller, centred in the hero.
+private struct MonitorGroup: View {
+    let selectedType: WallpaperType
+    let clock: HeroClock
+
+    var body: some View {
+        GeometryReader { geo in
+            let layout = HeroSpread(height: geo.size.height)
+
+            HStack(spacing: HeroSpread.gap) {
+                ForEach(MonitorPosition.allCases, id: \.self) { position in
+                    let slice = layout.slice(position)
+                    Monitor(width: slice.frame.width, height: slice.frame.height) {
+                        SceneStack(selectedType: selectedType, slice: slice, clock: clock)
+                    }
+                }
+            }
+            .frame(width: layout.spread.width, height: layout.spread.height, alignment: .center)
+            .offset(x: (geo.size.width - layout.spread.width) / 2)
+        }
+    }
+}
+
+/// Rounded monitor bezel that clips its scene content.
+private struct Monitor<Content: View>: View {
+    let width: CGFloat
+    let height: CGFloat
+    @ViewBuilder var content: () -> Content
+
+    var body: some View {
+        ZStack {
+            content()
+        }
+        .frame(width: width, height: height)
+        .background(Color.cdBgPrimary)
+        .clipShape(RoundedRectangle(cornerRadius: 6))
+        .overlay(
+            RoundedRectangle(cornerRadius: 6)
+                .stroke(Color.cdHighlightStroke, lineWidth: 1)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 6)
+                .inset(by: 1)
+                .stroke(Color.cdHighlightStrokeSoft, lineWidth: 1)
+        )
+        .shadow(color: .cdShadowStrong, radius: 40, y: 20)
+    }
+}
+
+// MARK: - Scenes
+
+/// Which of the three illustration monitors a scene is drawn on.
+enum MonitorPosition: CaseIterable {
+    case leftSide, main, rightSide
+}
+
+/// Cross-fades the three kind scenes so switching kinds animates in place.
+private struct SceneStack: View {
+    let selectedType: WallpaperType
+    let slice: PanelSlice
+    let clock: HeroClock
+
+    var body: some View {
+        ZStack {
+            SpreadPhoto(slice: slice)
+                .opacity(selectedType == .standard ? 1 : 0)
+            ThemedScene(slice: slice, elapsed: clock.themed)
+                .opacity(selectedType == .appearance ? 1 : 0)
+            DayScene(slice: slice, elapsed: clock.day)
+                .opacity(selectedType == .dynamic ? 1 : 0)
+        }
+        .animation(.easeInOut(duration: 0.4), value: selectedType)
+    }
+}
+
+/// The day photograph turning into the night one and back, on a slow loop.
+/// Both slice alike, so this panel stays continuous with its neighbours.
+private struct ThemedScene: View {
+    let slice: PanelSlice
+    let elapsed: TimeInterval
+
+    var body: some View {
+        ZStack {
+            SpreadPhoto(slice: slice, photo: .day)
+            SpreadPhoto(slice: slice, photo: .night)
+                .opacity(HeroCrossfade.nightOpacity(at: elapsed))
+        }
+    }
+}
+
+/// The day's photographs dissolving into one another in schedule order.
+/// All slice alike, so this panel matches its neighbours.
+private struct DayScene: View {
+    let slice: PanelSlice
+    let elapsed: TimeInterval
+
+    var body: some View {
+        ZStack {
+            ForEach(Array(HeroDayCycle.photographs.enumerated()), id: \.element.id) { index, photo in
+                SpreadPhoto(slice: slice, photo: photo)
+                    .opacity(HeroDayCycle.opacity(of: index, at: elapsed))
+            }
+        }
+    }
+}
+
+// MARK: - Pill picker
+
+/// Segmented kind picker whose accent indicator slides between pills.
+private struct PillPicker: View {
+    @Binding var selection: WallpaperType
+    let namespace: Namespace.ID
+    let onChange: (WallpaperType, WallpaperType) -> Void
+
+    var body: some View {
+        HStack(spacing: 0) {
+            ForEach(WallpaperType.creationOrder, id: \.self) { type in
+                let isActive = type == selection
+                Button(action: { tap(type) }) {
+                    HStack(spacing: 8) {
+                        Image(systemName: type.systemImage)
+                            .font(.cd(.subheadline, .semibold))
+                            .frame(width: 14, height: 14)
+                        Text(type.title)
+                            .font(.cd(.body, isActive ? .semibold : .medium))
+                    }
+                    .foregroundStyle(isActive ? Color.cdTextPrimary : Color.cdTextSecondary)
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 10)
+                    .frame(maxWidth: .infinity)
+                    .contentShape(Rectangle())
+                    .background {
+                        if isActive {
+                            RoundedRectangle(cornerRadius: 8)
+                                .fill(Color.cdAccent)
+                                .matchedGeometryEffect(id: "pillIndicator", in: namespace)
+                                .shadow(color: Color.cdAccent.opacity(0.32), radius: 12, y: 4)
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: 8)
+                                        .stroke(Color.cdHighlightStroke, lineWidth: 1)
+                                        .mask(
+                                            LinearGradient(
+                                                colors: [Color.white, .clear],
+                                                startPoint: .top,
+                                                endPoint: .bottom
+                                            )
+                                        )
+                                )
+                        }
+                    }
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(4)
+        .background(Color.cdBgPrimary)
+        .clipShape(RoundedRectangle(cornerRadius: 11))
+        .overlay(
+            RoundedRectangle(cornerRadius: 11)
+                .stroke(Color.cdBorder, lineWidth: 1)
+        )
+    }
+
+    /// Animates the selection change and reports it to the parent.
+    private func tap(_ new: WallpaperType) {
+        let old = selection
+        guard old != new else { return }
+        withAnimation(.timingCurve(0.4, 0, 0.2, 1, duration: 0.32)) {
+            selection = new
+        }
+        onChange(old, new)
+    }
+}
+
+// MARK: - Caption
+
+/// Kind title and subtitle as one centred run of text.
+/// The fixed floor holds the footer still.
+private struct Caption: View {
+    let type: WallpaperType
+
+    private var copy: (lead: String, body: String) {
+        ("\(type.title).", " \(type.subtitle)")
+    }
+
+    var body: some View {
+        let c = copy
+        (
+            Text(c.lead)
+                .font(.cd(.body, .semibold))
+                .foregroundColor(Color.cdTextPrimary)
+            +
+            Text(c.body)
+                .font(.cd(.body))
+                .foregroundColor(Color.cdTextSecondary)
+        )
+        .multilineTextAlignment(.center)
+        .lineSpacing(14 * 0.5)
+        .frame(maxWidth: .infinity)
+        .frame(minHeight: 52)
+    }
+}
+
+// MARK: - Footer
+
+/// Display-count hint plus the Cancel and Continue buttons.
+private struct Footer: View {
+    let displayCount: Int
+    let selectedType: WallpaperType
+    let onCancel: () -> Void
+    let onContinue: () -> Void
+
+    private var hintText: String {
+        DisplayInfo.countLabel(displayCount)
+    }
+
+    /// Green only while there is a display to spread a wallpaper over.
+    private var dotColor: Color {
+        displayCount > 0 ? .cdSuccess : .cdTextTertiary
+    }
+
+    var body: some View {
+        HStack(spacing: 12) {
+            HStack(spacing: 6) {
+                Circle()
+                    .fill(dotColor)
+                    .frame(width: 6, height: 6)
+                    .shadow(color: dotColor.opacity(displayCount > 0 ? 0.6 : 0), radius: 4)
+                Text(hintText)
+                    .font(.cd(.callout))
+                    .foregroundStyle(Color.cdTextTertiary)
+            }
+
+            Spacer()
+
+            HStack(spacing: 8) {
+                Button(action: onCancel) {
+                    Text("Cancel")
+                        .font(.cd(.body, .semibold))
+                        .foregroundStyle(Color.cdTextSecondary)
+                        .padding(.horizontal, 18)
+                        .padding(.vertical, 11)
+                        .background(
+                            RoundedRectangle(cornerRadius: 9)
+                                .fill(Color.clear)
+                        )
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 9)
+                                .stroke(Color.cdBorder, lineWidth: 1)
+                        )
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+
+                Button(action: onContinue) {
+                    Text("Continue with \(selectedType.title)")
+                        .font(.cd(.body, .semibold))
+                        .foregroundStyle(Color.cdTextPrimary)
+                        .padding(.horizontal, 18)
+                        .padding(.vertical, 11)
+                        .background(
+                            RoundedRectangle(cornerRadius: 9)
+                                .fill(Color.cdAccent)
+                        )
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 9)
+                                .stroke(Color.cdHighlightStroke, lineWidth: 1)
+                                .mask(
+                                    LinearGradient(
+                                        colors: [Color.white, .clear],
+                                        startPoint: .top,
+                                        endPoint: .bottom
+                                    )
+                                )
+                        )
+                        .shadow(color: Color.cdAccent.opacity(0.32), radius: 12, y: 4)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .keyboardShortcut(.defaultAction)
+            }
+        }
+    }
+}
+
+// MARK: - Keyboard handler
+
+/// Invisible first responder that maps arrow, Return and Escape keys to the modal's actions.
+private struct KeyboardHandler: NSViewRepresentable {
+    let onLeft: () -> Void
+    let onRight: () -> Void
+    let onReturn: () -> Void
+    let onEscape: () -> Void
+
+    /// Creates the key view and tries for first responder on the next run-loop turn.
+    func makeNSView(context: Context) -> KeyView {
+        let v = KeyView()
+        v.onLeft = onLeft
+        v.onRight = onRight
+        v.onReturn = onReturn
+        v.onEscape = onEscape
+        DispatchQueue.main.async { v.window?.makeFirstResponder(v) }
+        return v
+    }
+
+    /// Keeps the callbacks current across re-renders.
+    func updateNSView(_ nsView: KeyView, context: Context) {
+        nsView.onLeft = onLeft
+        nsView.onRight = onRight
+        nsView.onReturn = onReturn
+        nsView.onEscape = onEscape
+    }
+
+    /// NSView that accepts first responder and forwards key presses.
+    final class KeyView: NSView {
+        var onLeft: (() -> Void)?
+        var onRight: (() -> Void)?
+        var onReturn: (() -> Void)?
+        var onEscape: (() -> Void)?
+
+        override var acceptsFirstResponder: Bool { true }
+
+        /// Reclaims first responder whenever the view lands in a window.
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            DispatchQueue.main.async { [weak self] in
+                self?.window?.makeFirstResponder(self)
+            }
+        }
+
+        /// Routes the handled key codes; everything else passes up the chain.
+        override func keyDown(with event: NSEvent) {
+            switch event.keyCode {
+            case 123: onLeft?()    // ←
+            case 124: onRight?()   // →
+            case 36, 76: onReturn?() // Return / numpad enter
+            case 53: onEscape?()   // Esc
+            default: super.keyDown(with: event)
+            }
+        }
+    }
+}
