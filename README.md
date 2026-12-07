@@ -1,24 +1,25 @@
 <div align="center">
-  <img src=".github/assets/app-icon-256.png" alt="SpreadPaper app icon" width="200"/>
+  <img src=".github/assets/app-icon-256.png" alt="MacPaper app icon" width="200"/>
 
-  # SpreadPaper
+  # MacPaper
 
-  ### Spread one high-resolution wallpaper across multiple monitors
+  ### Spread one wallpaper, or one video, across all your monitors
 
   [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
   [![macOS](https://img.shields.io/badge/macOS-15.0%20Sequoia+-blue.svg)](https://www.apple.com/macos/sequoia/)
-  [![GitHub release](https://img.shields.io/github/v/release/spreadpaper/SpreadPaper)](https://github.com/spreadpaper/SpreadPaper/releases/latest)
+  [![GitHub release](https://img.shields.io/github/v/release/thesalmankhxn/MacPaper)](https://github.com/thesalmankhxn/MacPaper/releases/latest)
 
   **Free • Open Source • Native macOS App**
 
-  **[See it in action at spreadpaper.app](https://spreadpaper.app/)**
 </div>
 
 ---
 
-## What is SpreadPaper?
+## What is MacPaper?
 
-SpreadPaper is a native macOS utility that lets you use a single high-resolution image as a wallpaper that seamlessly spans across all your connected monitors. No more dealing with separate wallpapers for each display or awkward cropping – just drag, position, and apply. One image gives you a static wallpaper, two give you a Light & Dark pair, and a set of images becomes a schedule that shifts through the day on every screen at once.
+MacPaper is a native macOS utility that lets you use a single high-resolution image, or a looping video, as a wallpaper that seamlessly spans across all your connected monitors. No more dealing with separate wallpapers for each display or awkward cropping – just drag, position, and apply. One image gives you a static wallpaper, two give you a Light & Dark pair, and a set of images becomes a schedule that shifts through the day on every screen at once.
+
+MacPaper is a fork of [SpreadPaper](https://github.com/spreadpaper/SpreadPaper) by Robin van Baalen, maintained by Salman Khan. It adds video wallpapers on top of everything SpreadPaper does.
 
 Perfect for:
 - **Multi-monitor setups** with 2, 3, or more displays
@@ -29,7 +30,7 @@ Perfect for:
 ## Screenshots
 
 <div align="center">
-  <img src=".github/assets/screenshot-gallery.png" alt="SpreadPaper gallery with saved wallpapers" width="800"/>
+  <img src=".github/assets/screenshot-gallery.png" alt="Gallery with saved wallpapers" width="800"/>
   <p><em>Every wallpaper you save, filtered by kind, searchable, one click from being applied</em></p>
 </div>
 
@@ -73,7 +74,7 @@ Perfect for:
 
 🕑 **Dynamic** – Up to 16 images on a time-of-day schedule, in sync on every screen
 
-🎬 **Video** – One looping video, silent and in sync on every screen, playing while SpreadPaper is open
+🎬 **Video** – One looping video, silent and in sync on every screen, playing while MacPaper is open
 
 **In the editor**
 
@@ -81,7 +82,7 @@ Perfect for:
 
 🔄 **Zoom, fit and flip** – Get the crop right from the floating HUD over the bottom of the canvas
 
-📥 **Drag and drop** – Drop images onto the canvas or onto the first-run wizard
+📥 **Drag and drop** – Drop images or a video onto the canvas or onto the first-run wizard
 
 📏 **Bezel compensation** – With two or more displays, set each monitor's frame width so the image lines up across the gaps
 
@@ -95,25 +96,25 @@ Perfect for:
 
 🗂️ **Duplicate, rename, show in Finder** – Manage presets from the card menu
 
-🧭 **First-run wizard** – Detects your displays and gets you to an image in two steps
+🧭 **First-run wizard** – Detects your displays and gets you to an image or a video in two steps
 
 ⬇️ **Update checking** – Settings shows new releases with DMG and ZIP download links
 
 ## 📥 Download & Installation
 
-**[Download the latest version](https://github.com/spreadpaper/SpreadPaper/releases/latest)**
+**[Download the latest version](https://github.com/thesalmankhxn/MacPaper/releases/latest)**
 
-Because SpreadPaper is a free, open-source project and not signed with a paid Apple Developer ID ($99/year), macOS Gatekeeper will flag it on the first launch. **This is normal behavior for FOSS apps.**
+Because MacPaper is a free, open-source project and not signed with a paid Apple Developer ID ($99/year), macOS Gatekeeper will flag it on the first launch. **This is normal behavior for FOSS apps.**
 
-1. **Download** the `SpreadPaper.dmg` (or `.zip`) from the Releases page.
-2. **Open** the DMG and drag **SpreadPaper** to your **Applications** folder.
+1. **Download** the `MacPaper.dmg` (or `.zip`) from the Releases page.
+2. **Open** the DMG and drag **MacPaper** to your **Applications** folder.
 3. **Let macOS know the app is safe**, either way round:
-   - **In System Settings.** Open SpreadPaper. macOS says it cannot verify the app is free of malware, and the dialog offers only **Done** and **Move to Trash**, so click **Done**. Go to **System Settings > Privacy & Security**, scroll to the bottom, and next to the line saying SpreadPaper was blocked click **Open Anyway**, then confirm with **Open**.
+   - **In System Settings.** Open MacPaper. macOS says it cannot verify the app is free of malware, and the dialog offers only **Done** and **Move to Trash**, so click **Done**. Go to **System Settings > Privacy & Security**, scroll to the bottom, and next to the line saying MacPaper was blocked click **Open Anyway**, then confirm with **Open**.
    - **In Terminal**, if you would rather not see the warning at all. Run this before the first launch:
      ```bash
-     xattr -dr com.apple.quarantine /Applications/SpreadPaper.app
+     xattr -dr com.apple.quarantine /Applications/MacPaper.app
      ```
-4. **Launch SpreadPaper** normally.
+4. **Launch MacPaper** normally.
 
 *You only need to do this once. Future launches will work normally.*
 
@@ -126,15 +127,13 @@ Because SpreadPaper is a free, open-source project and not signed with a paid Ap
 3. **Position your image** by dragging it on the canvas, and zoom, fit or flip it from the HUD floating over the bottom of the canvas.
 4. **Set the times** on a Dynamic wallpaper by clicking a schedule row in the inspector and dragging the start time on the bar.
 5. **Click "Save & Apply"**, name the preset, and it goes up on every monitor.
-6. **Keep a Video wallpaper playing** by leaving SpreadPaper open; closing its window is fine. Turn on **Open at login** in Settings to bring it back after a restart. When the app quits, a still frame of the video stays as the wallpaper.
+6. **Keep a Video wallpaper playing** by leaving MacPaper open; closing its window is fine. Turn on **Open at login** in Settings to bring it back after a restart. When the app quits, a still frame of the video stays as the wallpaper.
 
 ## Show off your setup
 
-Got SpreadPaper running across your monitors? Post a photo of your desk in the [Show and tell](https://github.com/spreadpaper/SpreadPaper/discussions/categories/show-and-tell) discussions. Real photo, not a screenshot, so everyone can see how the image crosses the frames. Add the wallpaper if you can share it, and mention anything you tweaked to get it lined up.
+Got MacPaper running across your monitors? Post a photo of your desk in the [Show and tell](https://github.com/thesalmankhxn/MacPaper/discussions/categories/show-and-tell) discussions. Real photo, not a screenshot, so everyone can see how the image crosses the frames. Add the wallpaper if you can share it, and mention anything you tweaked to get it lined up.
 
-[Create a Show and tell post](https://github.com/spreadpaper/SpreadPaper/discussions/new?category=show-and-tell)
-
-With your permission, a few setups will be featured on the SpreadPaper website, credited by GitHub handle.
+[Create a Show and tell post](https://github.com/thesalmankhxn/MacPaper/discussions/new?category=show-and-tell)
 
 ## Requirements
 
@@ -142,16 +141,16 @@ With your permission, a few setups will be featured on the SpreadPaper website, 
 - Intel or Apple silicon Mac
 - Multiple monitors (recommended, but works with single displays too)
 
-> **Note:** Release builds are universal, so the same download runs natively on Intel and Apple silicon Macs. Development and testing happen on Apple silicon with macOS Sequoia (15.0+). If you want support for an older macOS version, please [open a feature request](https://github.com/spreadpaper/SpreadPaper/issues).
+> **Note:** Release builds are universal, so the same download runs natively on Intel and Apple silicon Macs. Development and testing happen on Apple silicon with macOS Sequoia (15.0+). If you want support for an older macOS version, please [open a feature request](https://github.com/thesalmankhxn/MacPaper/issues).
 
 ## Building from Source
 
 ```bash
 # Clone the repository
-git clone https://github.com/spreadpaper/SpreadPaper.git
-cd SpreadPaper
+git clone https://github.com/thesalmankhxn/MacPaper.git
+cd MacPaper
 
-# Open in Xcode
+# Open in Xcode (the project keeps SpreadPaper's internal name)
 open SpreadPaper.xcodeproj
 
 # Build and run (⌘R)
@@ -160,14 +159,14 @@ open SpreadPaper.xcodeproj
 ## Contributing
 
 Contributions are welcome! Feel free to:
-- [Download the latest release](https://github.com/spreadpaper/SpreadPaper/releases/latest)
-- [Report bugs](https://github.com/spreadpaper/SpreadPaper/issues)
-- [Request features](https://github.com/spreadpaper/SpreadPaper/issues)
-- [Share your setup](https://github.com/spreadpaper/SpreadPaper/discussions/new?category=show-and-tell)
+- [Download the latest release](https://github.com/thesalmankhxn/MacPaper/releases/latest)
+- [Report bugs](https://github.com/thesalmankhxn/MacPaper/issues)
+- [Request features](https://github.com/thesalmankhxn/MacPaper/issues)
+- [Share your setup](https://github.com/thesalmankhxn/MacPaper/discussions/new?category=show-and-tell)
 - Submit pull requests
 
 ## License
 
-SpreadPaper is free and open source software licensed under the [MIT License](LICENSE).
+MacPaper is free and open source software licensed under the [MIT License](LICENSE). It is based on [SpreadPaper](https://github.com/spreadpaper/SpreadPaper), © 2025 Robin van Baalen, whose copyright notice it keeps.
 
 Bundled third-party material — the hero photograph, the icon set and the dynamic desktop format — is listed in [CREDITS.md](CREDITS.md).

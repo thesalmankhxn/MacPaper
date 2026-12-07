@@ -3,7 +3,7 @@
 import SwiftUI
 import AppKit
 
-/// Gallery banner offering to bring in wallpapers an earlier version saved.
+/// Gallery banner offering to bring in the wallpapers SpreadPaper saved.
 /// Sits above the grid until the user imports or waves it away.
 struct LegacyImportBanner: View {
     let isImporting: Bool
@@ -45,7 +45,7 @@ struct LegacyImportBanner: View {
                 Text("Import your saved wallpapers")
                     .font(.cd(.callout, .semibold))
                     .foregroundStyle(Color.cdTextPrimary)
-                Text("Wallpapers you saved in earlier versions won't show up until you import them. They're still on this Mac.")
+                Text("Wallpapers you saved in SpreadPaper won't show up here until you import them. They're still on this Mac.")
                     .font(.cd(.callout))
                     .foregroundStyle(Color.cdTextSecondary)
                     .fixedSize(horizontal: false, vertical: true)

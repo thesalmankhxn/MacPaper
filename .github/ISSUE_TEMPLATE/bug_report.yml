@@ -1,5 +1,5 @@
 name: Bug Report
-description: Report a bug or issue with SpreadPaper
+description: Report a bug or issue with MacPaper
 labels: ["bug"]
 body:
   - type: markdown
@@ -13,7 +13,7 @@ body:
       label: Steps to reproduce
       description: Numbered, from launch, so someone else can see the same thing.
       placeholder: |
-        1. Launch SpreadPaper
+        1. Launch MacPaper
         2. Open a preset in the editor
         3. Click ...
     validations:
@@ -39,7 +39,7 @@ body:
   - type: input
     id: version
     attributes:
-      label: SpreadPaper version
+      label: MacPaper version
       description: Settings, Updates, or the About panel.
       placeholder: e.g. 1.8.0
     validations:
@@ -76,6 +76,6 @@ body:
     id: extra
     attributes:
       label: Screenshots, logs, or anything else
-      description: Drag images here. Anything else that might matter, like when it started, other displays, or what you tried. If the wallpaper failed to apply, run `log show --predicate 'subsystem == "com.cattlea.SpreadPaper"' --info --last 10m` in Terminal and paste the output.
+      description: Drag images here. Anything else that might matter, like when it started, other displays, or what you tried. If the wallpaper failed to apply, run `log show --predicate 'subsystem == "com.thesalmankhan.MacPaper77"' --info --last 10m` in Terminal and paste the output.
     validations:
       required: false

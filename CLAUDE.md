@@ -4,7 +4,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-SpreadPaper is a native macOS app (Swift 6 / SwiftUI) that spreads images across multiple monitors as wallpaper: one static image, a Light & Dark pair, a time-of-day schedule, or a looping video. Requires macOS 15.0+ (Sequoia); release builds are universal (Intel and Apple silicon). The marketing site lives in its own repository, [spreadpaper/website](https://github.com/spreadpaper/website).
+MacPaper is a native macOS app (Swift 6 / SwiftUI) that spreads images across multiple monitors as wallpaper: one static image, a Light & Dark pair, a time-of-day schedule, or a looping video. Requires macOS 15.0+ (Sequoia); release builds are universal (Intel and Apple silicon).
+
+MacPaper is a fork of [SpreadPaper](https://github.com/spreadpaper/SpreadPaper) by Robin van Baalen, maintained by Salman Khan at [thesalmankhxn/MacPaper](https://github.com/thesalmankhxn/MacPaper). Only what users see carries the new name: the app and its bundle (`MacPaper.app`, bundle ID `com.thesalmankhan.MacPaper77`), its copy, its data folder, the update source and the release files. The Xcode project, target, scheme, Swift module (`PRODUCT_MODULE_NAME = SpreadPaper`), source folders and on-disk file prefixes keep the name SpreadPaper, so paths and `@testable import SpreadPaper` stay as they are and changes from SpreadPaper still merge cleanly. The import of wallpapers "from SpreadPaper" reads the folder unsandboxed SpreadPaper builds left at `~/Library/Application Support/SpreadPaper`.
 
 ## Build & Run
 
@@ -15,7 +17,7 @@ xcodebuild -scheme SpreadPaper -configuration Debug build       # CLI build
 xcodebuild test -scheme SpreadPaper -destination 'platform=macOS'   # Swift Testing suites in SpreadPaperTests/
 ```
 
-**App icon:** `design/make-icon.swift` renders `design/app-icon-source.png` into every size in `SpreadPaper/Assets.xcassets/AppIcon.appiconset/`.
+**App icon:** `design/draw-icon-art.swift` draws the artwork into `design/app-icon-source.png`; `design/make-icon.swift` then renders it into every size in `SpreadPaper/Assets.xcassets/AppIcon.appiconset/` and the README icons in `.github/assets/`.
 
 ## Architecture
 
@@ -48,8 +50,8 @@ Source files organized under `SpreadPaper/`. One external package: PhosphorSwift
 - **Views/SpreadPhoto.swift** — `PanelSlice`, `SpreadContent` and `SpreadPhoto`: one scene laid out across several illustration panels, each panel clipped to its own part of it. Used by the creation modal hero and the wizard. Also `HeroPhoto`, the two bundled photographs with their attribution, `HeroCrossfade` (pure, unit-tested), the day-to-night loop the Light & Dark hero reads off the wall clock, `HeroDayPhoto` and `HeroDayCycle` (pure, unit-tested), the four photographs the Dynamic hero runs through a day with the hour each stands for, and `HeroClock`, the one instant both loops are read from
 - **Views/ScheduleView.swift** — `ScheduleDetailModal`, opened from an editor schedule row: the image it schedules, its name, and the time it starts, set from an hour menu, a minute menu and, where the locale names one, a menu for the half of the day, with the following image named in a sentence beside them. Also `ScheduleEntryText` (pure, unit-tested)
 - **Views/SaveDialog.swift** — Overlay that names a preset before Save or Save & Apply
-- **Views/SettingsView.swift** — Native Settings window with General (default display gap, Open at login through `SMAppService`, plus the import row while an earlier version's wallpapers are waiting and the remove row once they are in) and Updates tabs
-- **Views/LegacyImport.swift** — Gallery banner offering to bring in wallpapers an earlier version saved, plus the folder picker both it and Settings run
+- **Views/SettingsView.swift** — Native Settings window with General (default display gap, Open at login through `SMAppService`, plus the import row while the wallpapers SpreadPaper left are waiting and the remove row once they are in) and Updates tabs
+- **Views/LegacyImport.swift** — Gallery banner offering to bring in the wallpapers SpreadPaper saved, plus the folder picker both it and Settings run
 
 ### Services
 
@@ -60,12 +62,12 @@ Source files organized under `SpreadPaper/`. One external package: PhosphorSwift
 - **Services/ThumbnailRenderer.swift** — ImageIO downsampling for gallery thumbnails, safe off the main actor
 - **Services/GalleryLoading.swift** — The gallery's thumbnail run, with no view of its own. `renderThumbnails` reports one event per job as it goes, `ThumbnailRun.consume` applies each one and gives up on a run that stops moving, and `GalleryLoading` holds the idle wait, the phase rules, the per-card pending rule and the log lines. Pure and unit-tested
 - **Services/PresetStore.swift** — Reads and writes the presets JSON, backs up a corrupt file, flags legacy files needing a migration rewrite
-- **Services/LegacyDataMigration.swift** — Detects a library left by an unsandboxed build, copies a user-chosen folder into the app's own, and moves it to the Trash on request
+- **Services/LegacyDataMigration.swift** — Detects a library left by an unsandboxed SpreadPaper build, copies a user-chosen folder into the app's own, and moves it to the Trash on request
 - **Services/DisplayLayout.swift** — `Bezel` struct and the frame spacing that pushes displays apart by the bezels between them
 - **Services/WallpaperFilenames.swift** — Names of the rendered per-display files, the display ID a name is keyed on, the tests for pre-1.7.1 legacy names, and the folders under `dynamic/` no preset claims any more
 - **Services/FilenameUtils.swift** — Stored image filenames (`UUID_original.ext`) and the display name read back out
 - **Services/ImageFileFilter.swift** — Keeps only local image file URLs from a drop, or movie file URLs in a video editor
-- **Services/UpdateChecker.swift** — Fetches the latest GitHub release, compares versions, parses CHANGELOG.md for the version and date of each release header, read at the release tag and falling back to `main`. Note bodies are never read, so the Updates tab lists versions and links out to GitHub. Non-2xx replies become a `GitHubStatusError` with plain UI copy
+- **Services/UpdateChecker.swift** — Fetches the latest release of thesalmankhxn/MacPaper, compares versions, parses CHANGELOG.md for the version and date of each release header, read at the release tag and falling back to `main`. Note bodies are never read, so the Updates tab lists versions and links out to GitHub. Non-2xx replies become a `GitHubStatusError` with plain UI copy
 - **Services/SemanticVersion.swift** — semver 2.0 parsing and ordering; unparseable versions never report an update
 - **Services/NSImage+PixelSize.swift** — True pixel size of an `NSImage`, not its point size
 
@@ -80,7 +82,7 @@ Source files organized under `SpreadPaper/`. One external package: PhosphorSwift
 
 - **Cool Dark theme** — All UI uses the `Color.cd*` token system and `CoolDarkButtonStyle` for consistent dark styling
 - **Route-based navigation** — `AppNavigation.route` drives the entire app flow; no NavigationStack or NavigationSplitView
-- Images are stored with `UUID_original.ext` filenames in the app data directory, which the sandbox puts at `~/Library/Containers/<bundle id>/Data/Library/Application Support/SpreadPaper/`; rendered wallpapers go to `wallpapers/`, dynamic HEICs to `dynamic/<presetId>/`
+- Images are stored with `UUID_original.ext` filenames in the app data directory, which the sandbox puts at `~/Library/Containers/com.thesalmankhan.MacPaper77/Data/Library/Application Support/MacPaper/`; rendered wallpapers go to `wallpapers/`, dynamic HEICs to `dynamic/<presetId>/`
 - Per-display files are keyed on `CGDirectDisplayID`, not the screen name, so identical monitors stay distinct: `spreadpaper_wall_{displayID}_{timestamp}.png` and `{displayID}_{timestamp}.heic`
 - Files written before 1.7.1 used screen names; they are deleted only once every connected display has a replacement in place, so the live wallpaper is never removed
 - A fresh timestamp per apply, static and dynamic alike, is what makes macOS reload the image, and macOS stores a wallpaper path per Space, so each display keeps its newest `WallpaperFilenames.retainedRendersPerDisplay` renders rather than only the one just written. `WallpaperFilenames.removableStaticFiles` and `removableDynamicFiles` decide what the wallpapers directory and a preset directory may lose. Renders keyed on a display that is no longer connected are collected there too, on the same clean-apply gate the legacy names use, so a partial failure never triggers the sweep

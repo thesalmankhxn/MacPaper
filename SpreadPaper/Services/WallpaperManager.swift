@@ -16,7 +16,7 @@ class WallpaperManager {
     var presets: [SavedPreset] = []
     var lastError: String?
     var activePresetId: UUID?
-    /// True while the gallery should offer to bring in an earlier version's library.
+    /// True while the gallery should offer to bring in the library SpreadPaper left.
     private(set) var needsLegacyImport = false
     /// True while Settings should keep the same offer within reach.
     private(set) var canOfferLegacyImport = false
@@ -24,7 +24,7 @@ class WallpaperManager {
     private(set) var canRemoveLegacyLibrary = false
     /// Set by "Not now"; the offer returns next launch.
     var hasDismissedLegacyImport = false
-    /// Folder an earlier version wrote to, and where the picker opens.
+    /// Folder SpreadPaper wrote to before it was sandboxed, and where the picker opens.
     let legacyLibraryURL = LegacyDataMigration.defaultLegacyRoot()
     /// True while an apply is in flight. Applies are serialized: a second call returns immediately,
     /// because overlapping renders would delete each other's freshly written files.
@@ -52,7 +52,7 @@ class WallpaperManager {
         }
     }
 
-    // --- EARLIER VERSIONS ---
+    // --- SPREADPAPER, WHICH MACPAPER IS FORKED FROM ---
     /// Brings in the library the user picked, then reloads the gallery from it.
     /// Returns how many wallpapers arrived, or nil when none did.
     /// The copy itself runs off the main actor.
@@ -84,7 +84,7 @@ class WallpaperManager {
     /// The folder in use now is refused, not an earlier one.
     func legacyLibraryLooksRight(at url: URL) -> Bool {
         guard !LegacyDataMigration.isSameFolder(url, store.directory) else {
-            lastError = "Those are the wallpapers SpreadPaper uses now."
+            lastError = "Those are the wallpapers MacPaper uses now."
             return false
         }
         guard LegacyDataMigration.holdsLibrary(at: url) else {
@@ -153,7 +153,7 @@ class WallpaperManager {
     // --- FILE SYSTEM ---
     /// App data root under Application Support; created lazily by `getAppDataDirectory`.
     private static func defaultDataDirectory() -> URL {
-        URL.applicationSupportDirectory.appending(path: "SpreadPaper")
+        URL.applicationSupportDirectory.appending(path: "MacPaper")
     }
 
     /// Store directory, created on first use so callers can write into it right away.

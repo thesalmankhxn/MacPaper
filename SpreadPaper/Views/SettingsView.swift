@@ -20,7 +20,7 @@ struct SettingsView: View {
 
 // MARK: - General
 
-/// Display settings, opening at login, and the offer to bring in an earlier version's wallpapers.
+/// Display settings, opening at login, and the offer to bring in the wallpapers SpreadPaper left.
 private struct GeneralSettingsTab: View {
     @State private var settings = AppSettings.shared
     @State private var toastMessage: String? = nil
@@ -57,13 +57,13 @@ private struct GeneralSettingsTab: View {
             } header: {
                 Text("Startup")
             } footer: {
-                Text("A video wallpaper plays only while SpreadPaper is open.")
+                Text("A video wallpaper plays only while MacPaper is open.")
             }
 
             if showsLegacySection {
                 Section {
                     if manager.canOfferLegacyImport {
-                        LabeledContent("Import wallpapers from an earlier version") {
+                        LabeledContent("Import wallpapers from SpreadPaper") {
                             if isImporting {
                                 ProgressView().controlSize(.small)
                             } else {
@@ -72,7 +72,7 @@ private struct GeneralSettingsTab: View {
                         }
                     }
                     if manager.canRemoveLegacyLibrary {
-                        LabeledContent("Remove wallpapers from the earlier version") {
+                        LabeledContent("Remove the wallpapers SpreadPaper left") {
                             Button("Remove…", role: .destructive) {
                                 folderPendingRemoval = LegacyImportFlow.chooseFolderToRemove(manager: manager)
                             }
@@ -86,7 +86,7 @@ private struct GeneralSettingsTab: View {
         .toast($toastMessage, topPadding: 16)
         .onChange(of: settings.bezelGap) { _, _ in manager.refreshScreens() }
         .confirmationDialog(
-            "Remove the wallpapers saved by earlier versions?",
+            "Remove the wallpapers SpreadPaper left behind?",
             isPresented: Binding(
                 get: { folderPendingRemoval != nil },
                 set: { if !$0 { folderPendingRemoval = nil } }
@@ -96,7 +96,7 @@ private struct GeneralSettingsTab: View {
             Button("Move to Trash", role: .destructive) { removeLibrary(at: folder) }
             Button("Cancel", role: .cancel) { folderPendingRemoval = nil }
         } message: { _ in
-            Text("They'll be moved to the Trash. Wallpapers you've already imported stay in SpreadPaper.")
+            Text("They'll be moved to the Trash. Wallpapers you've already imported stay in MacPaper.")
         }
     }
 
@@ -105,7 +105,7 @@ private struct GeneralSettingsTab: View {
         manager.canOfferLegacyImport || manager.canRemoveLegacyLibrary
     }
 
-    /// Brings in an earlier version's wallpapers and confirms what arrived.
+    /// Brings in the wallpapers SpreadPaper left and confirms what arrived.
     private func runImport() {
         guard let url = LegacyImportFlow.chooseFolderToImport(manager: manager) else { return }
         isImporting = true

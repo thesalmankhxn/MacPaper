@@ -65,7 +65,7 @@ struct WizardView: View {
         VStack(spacing: 16) {
             MonitorPairIllustration()
 
-            Text("Welcome to SpreadPaper")
+            Text("Welcome to MacPaper")
                 .font(.cd(.largeTitle, .bold))
                 .foregroundStyle(Color.cdTextPrimary)
 

@@ -8,7 +8,7 @@ struct UpdateCheckerTests {
     @Test func releaseURLPointsAtGitHubReleaseTag() {
         #expect(
             UpdateChecker.releaseURL(for: "1.8.0")
-                == URL(string: "https://github.com/spreadpaper/SpreadPaper/releases/tag/v1.8.0")
+                == URL(string: "https://github.com/thesalmankhxn/MacPaper/releases/tag/v1.8.0")
         )
     }
 
@@ -22,11 +22,11 @@ struct UpdateCheckerTests {
     @Test func changelogURLTargetsTagOrMain() {
         #expect(
             UpdateChecker.changelogURL(ref: "refs/tags/v1.8.0")
-                == URL(string: "https://raw.githubusercontent.com/spreadpaper/SpreadPaper/refs/tags/v1.8.0/CHANGELOG.md")
+                == URL(string: "https://raw.githubusercontent.com/thesalmankhxn/MacPaper/refs/tags/v1.8.0/CHANGELOG.md")
         )
         #expect(
             UpdateChecker.changelogURL(ref: "main")
-                == URL(string: "https://raw.githubusercontent.com/spreadpaper/SpreadPaper/main/CHANGELOG.md")
+                == URL(string: "https://raw.githubusercontent.com/thesalmankhxn/MacPaper/main/CHANGELOG.md")
         )
     }
 

@@ -805,7 +805,7 @@ struct GalleryView: View {
         presetPendingRename = nil
     }
 
-    /// Asks for the folder holding an earlier version's wallpapers, then confirms what arrived.
+    /// Asks for the folder holding SpreadPaper's wallpapers, then confirms what arrived.
     private func runLegacyImport() {
         guard let url = LegacyImportFlow.chooseFolderToImport(manager: manager) else { return }
         isImportingLegacy = true

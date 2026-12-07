@@ -169,7 +169,7 @@
     "Import" : {
 
     },
-    "Import wallpapers from an earlier version" : {
+    "Import wallpapers from SpreadPaper" : {
 
     },
     "Import your saved wallpapers" : {
@@ -253,13 +253,13 @@
     "Remove" : {
 
     },
-    "Remove the wallpapers saved by earlier versions?" : {
+    "Remove the wallpapers SpreadPaper left behind?" : {
 
     },
     "Remove this image from the schedule?" : {
 
     },
-    "Remove wallpapers from the earlier version" : {
+    "Remove the wallpapers SpreadPaper left" : {
 
     },
     "Remove…" : {
@@ -304,7 +304,7 @@
     "The schedule loses this entry. The image file stays where it is." : {
 
     },
-    "They'll be moved to the Trash. Wallpapers you've already imported stay in SpreadPaper." : {
+    "They'll be moved to the Trash. Wallpapers you've already imported stay in MacPaper." : {
 
     },
     "This preset will be removed. The source image isn't affected." : {
@@ -340,10 +340,10 @@
     "Wallpaper name" : {
 
     },
-    "Wallpapers you saved in earlier versions won't show up until you import them. They're still on this Mac." : {
+    "Wallpapers you saved in SpreadPaper won't show up here until you import them. They're still on this Mac." : {
 
     },
-    "Welcome to SpreadPaper" : {
+    "Welcome to MacPaper" : {
 
     },
     "Zoom in" : {

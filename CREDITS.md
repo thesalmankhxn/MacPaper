@@ -1,6 +1,6 @@
 # Credits
 
-Third-party material bundled with SpreadPaper.
+Third-party material bundled with MacPaper. MacPaper is based on [SpreadPaper](https://github.com/spreadpaper/SpreadPaper) by Robin van Baalen.
 
 ## Photography
 

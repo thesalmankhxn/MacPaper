@@ -325,7 +325,7 @@ struct LegacyDataMigrationTests {
 
         let manager = WallpaperManager(store: PresetStore(directory: inUse))
         #expect(manager.legacyLibraryLooksRight(at: inUse) == false)
-        #expect(manager.lastError == "Those are the wallpapers SpreadPaper uses now.")
+        #expect(manager.lastError == "Those are the wallpapers MacPaper uses now.")
         #expect(manager.legacyLibraryLooksRight(at: elsewhere))
         #expect(manager.lastError == nil)
     }

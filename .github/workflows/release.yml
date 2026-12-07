@@ -70,7 +70,7 @@ jobs:
             -scheme SpreadPaper \
             -configuration Release \
             -destination "generic/platform=macOS" \
-            -archivePath "build/SpreadPaper.xcarchive" \
+            -archivePath "build/MacPaper.xcarchive" \
             CODE_SIGN_IDENTITY="-" \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGNING_ALLOWED=NO
@@ -81,7 +81,7 @@ jobs:
           # We copy the app out of the archive manually to avoid needing an exportOptions.plist
           # for an unsigned/ad-hoc workflow.
           mkdir -p "build/Payload"
-          cp -R "build/SpreadPaper.xcarchive/Products/Applications/SpreadPaper.app" "build/Payload/"
+          cp -R "build/MacPaper.xcarchive/Products/Applications/MacPaper.app" "build/Payload/"
 
       # 3. Fix Permissions & Force Ad-Hoc Signature
       # This is critical to prevent "App is damaged" errors.
@@ -90,9 +90,9 @@ jobs:
       - name: Fix Permissions & Sign
         run: |
           cd build/Payload
-          chmod +x "SpreadPaper.app/Contents/MacOS/SpreadPaper"
-          codesign --force --sign - --entitlements "$GITHUB_WORKSPACE/SpreadPaper/SpreadPaper.entitlements" "SpreadPaper.app"
-          codesign --verify --deep --strict --verbose=2 "SpreadPaper.app"
+          chmod +x "MacPaper.app/Contents/MacOS/MacPaper"
+          codesign --force --sign - --entitlements "$GITHUB_WORKSPACE/SpreadPaper/SpreadPaper.entitlements" "MacPaper.app"
+          codesign --verify --deep --strict --verbose=2 "MacPaper.app"
 
       # 3b. Prove the shipped bundle carries the App Sandbox
       # The archive builds with CODE_SIGNING_ALLOWED=NO, so the ad-hoc signature above is the
@@ -100,9 +100,9 @@ jobs:
       - name: Verify Sandbox Entitlement
         run: |
           cd build/Payload
-          if ! codesign -d --entitlements :- "SpreadPaper.app" 2>/dev/null | grep -q 'com.apple.security.app-sandbox'; then
+          if ! codesign -d --entitlements :- "MacPaper.app" 2>/dev/null | grep -q 'com.apple.security.app-sandbox'; then
             echo "Signed bundle is missing com.apple.security.app-sandbox" >&2
-            codesign -d --entitlements :- "SpreadPaper.app" >&2 || true
+            codesign -d --entitlements :- "MacPaper.app" >&2 || true
             exit 1
           fi
           echo "App Sandbox entitlement present"
@@ -111,7 +111,7 @@ jobs:
       - name: Create ZIP
         run: |
           cd build/Payload
-          zip -r ../../SpreadPaper.zip SpreadPaper.app
+          zip -r ../../MacPaper.zip MacPaper.app
 
       # 5. Create DMG
       - name: Install create-dmg
@@ -120,23 +120,23 @@ jobs:
       - name: Create DMG
         run: |
           create-dmg \
-            --volname "SpreadPaper" \
+            --volname "MacPaper" \
             --window-pos 200 120 \
             --window-size 600 400 \
             --icon-size 100 \
             --app-drop-link 450 185 \
             --no-internet-enable \
             --skip-jenkins \
-            "SpreadPaper.dmg" \
-            "build/Payload/SpreadPaper.app"
+            "MacPaper.dmg" \
+            "build/Payload/MacPaper.app"
 
       # 6. Upload Artifacts
       - name: Upload to Release
         uses: softprops/action-gh-release@v3
         with:
           files: |
-            SpreadPaper.dmg
-            SpreadPaper.zip
+            MacPaper.dmg
+            MacPaper.zip
           tag_name: ${{ needs.release-please.outputs.tag_name }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -105,8 +105,8 @@ class UpdateChecker {
     var error: String?
     var changelog: [ChangelogEntry] = []
 
-    private static let repoOwner = "spreadpaper"
-    private static let repoName = "SpreadPaper"
+    private static let repoOwner = "thesalmankhxn"
+    private static let repoName = "MacPaper"
 
     /// GitHub release page for a version tag.
     static func releaseURL(for version: String) -> URL {
@@ -134,7 +134,7 @@ class UpdateChecker {
             let url = URL(string: "\(apiBaseUrl)/releases/latest")!
             var request = URLRequest(url: url)
             request.setValue("application/vnd.github.v3+json", forHTTPHeaderField: "Accept")
-            request.setValue("SpreadPaper/\(currentVersion)", forHTTPHeaderField: "User-Agent")
+            request.setValue("MacPaper/\(currentVersion)", forHTTPHeaderField: "User-Agent")
 
             let (data, response) = try await URLSession.shared.data(for: request)
             try Self.checkStatus(response, body: data)

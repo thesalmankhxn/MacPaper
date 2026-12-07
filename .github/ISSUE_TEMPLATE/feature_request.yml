@@ -1,5 +1,5 @@
 name: Feature Request
-description: Suggest a new feature or enhancement for SpreadPaper
+description: Suggest a new feature or enhancement for MacPaper
 labels: ["enhancement"]
 body:
   - type: markdown
@@ -21,7 +21,7 @@ body:
     attributes:
       label: Proposed Solution
       description: Describe the solution you'd like to see.
-      placeholder: I would like SpreadPaper to...
+      placeholder: I would like MacPaper to...
     validations:
       required: true
 
