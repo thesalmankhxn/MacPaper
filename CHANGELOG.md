@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.11.0](https://github.com/thesalmankhxn/MacPaper/compare/v1.10.1...v1.11.0) (2026-12-07)
+
+
+### Features
+
+* add looping video wallpapers spread across every display ([0db9b93](https://github.com/thesalmankhxn/MacPaper/commit/0db9b935fb22d3db6425a288fc638d8bbd19b8c2))
+* give MacPaper its own app icon ([067f2fd](https://github.com/thesalmankhxn/MacPaper/commit/067f2fd4fe4d6844affd53ce29207efc155c5597))
+* rebrand the fork as MacPaper ([a8f8cec](https://github.com/thesalmankhxn/MacPaper/commit/a8f8cec4f76a2587f7d3f17a0cca640aa9ccaaa7))
+
+
+### Miscellaneous Chores
+
+* import SpreadPaper by Robin van Baalen ([8fe2aee](https://github.com/thesalmankhxn/MacPaper/commit/8fe2aeea938d63e94910c52d084b8e1da61375d5))
+
 ## [1.10.1](https://github.com/spreadpaper/SpreadPaper/compare/v1.10.0...v1.10.1) (2026-09-14)
 
 
